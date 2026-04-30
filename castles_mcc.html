@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Castles Technology (CITAS)</title>
+  
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: Arial, sans-serif;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+      }
+      header {
+        background: linear-gradient(to right, #0033cc 0%, #6699ff 100%);
+        text-align: center;
+        width: 100%;
+        height: 11%;
+        display: flex; /* Enables flexible positioning */
+        justify-content: flex-start; /* Aligns content to the left */
+        padding: 10px 20px; /* Adds spacing inside the header */
+        justify-content: space-between; /* Left for logo, right for date-time */
+      }
+      .header-left {
+        display: flex;
+        align-items: center;
+      }
+      .header-right {
+        display: flex;
+        flex-direction: column; /* Stack date above time */
+        align-items: flex-end; /* Align to right */
+        font-size: 16px;
+        font-weight: bold;
+        color: #333;
+        text-align: right;
+      }
+      #current-date {
+        font-size: 18px;
+        color: black; /* Slightly dim the time */
+        font-weight: bold;
+        font-style: normal; /* Added italics */
+      }
+      #current-time {
+        font-size: 18px;
+        color: black; /* Slightly dim the time */
+        font-weight: bold;
+        font-style: normal; /* Added italics */
+      }
+      #current-user {
+        font-size: 12px;
+        color: #333333; /* Slightly dim the time */
+        font-weight: bold;
+        font-style: normal; /* Added italics */
+      }
+      #refresh-counter {
+        font-size: 10px;
+        color: #ffff00; /* Slightly dim the time */
+        font-weight: normal;
+        font-style: italic; /* Added italics */
+        padding-top: 5px;
+      }
+      nav {
+        min-width: max-content;
+        background: linear-gradient(to bottom, #0033cc 0%, #6699ff 100%);
+        padding: 20px;
+        width: 200px;
+        transition: width 0.3s ease;
+      }
+      footer {
+        display: flex;
+        justify-content: space-between; /* Space between text and logo */
+        align-items: center;
+        position: relative;
+        padding: 10px;
+        background: linear-gradient(to right, #0033cc 0%, #6699ff 100%);
+        color: gainsboro; /* Changes text color to gray */
+        text-align: left;
+        height: 60px;
+      }
+      .container {
+        display: flex;
+        flex: 1;
+      }
+
+      nav.collapsed {
+        width: 80px;
+        min-width: 80px;
+      }
+      nav ul {
+        list-style: none;
+        padding: 0;
+      }
+      nav ul li {
+        margin: 10px 0;
+        white-space: nowrap;
+        position: relative;
+      }
+      nav ul li a {
+        text-decoration: none;
+        color: #333;
+        display: flex;
+        align-items: center;
+        padding: 5px;
+        border-radius: 5px;
+        cursor: pointer;
+        flex-grow: 1;
+        font-size: 24px;
+        font-family: "Century Gothic", Arial, sans-serif;
+        overflow: hidden; /* Prevents text from overflowing */
+        transition: padding 0.3s ease;
+      }
+      nav.collapsed ul li a {
+        justify-content: center; /* Centers icons */
+        padding: 5px;
+      }
+      nav ul li a img {
+        width: 30px;
+        height: 30px;
+        margin-right: 20px;
+        transition: margin-right 0.3s ease;
+      }
+      nav.collapsed ul li a img {
+        margin-right: 0; /* Removes spacing when collapsed */
+      }
+      nav ul li a i {
+        margin-right: 10px;
+      }
+      nav ul li a:hover {
+        background: #cccccc;
+      }
+      .submenu {
+        display: block; /*display:none --> will unshow sub-menu*/
+        list-style: none;
+        padding-left: 20px;
+      }
+      .submenu li {
+        margin: 5px 0;
+      }
+      .submenu a {
+        display: flex;
+        align-items: center;
+        padding: 5px;
+      }
+      .submenu a:hover {
+        background: #cccccc;
+      }
+      .has-submenu:hover .submenu {
+        display: block;
+      }
+      main {
+        width: calc(100% - 200px);
+        transition: width 0.3s ease;
+      }
+      main.collapsed {
+        margin-left: 50px; /* Adjust main content width when menu shrinks */
+      }
+
+      iframe {
+        width: 100%;
+        height: 100%;
+        border: none;
+      }
+      .menu-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        width: 100%;
+      }
+      .logo {
+        display: block;
+        margin: 0 auto 20px auto; /* Centers the image and adds space below */
+        max-width: 160px; /* Adjust size if needed */
+      }
+      .header-logo {
+        width: auto; /* Adjust width as needed */
+        height: auto; /* Keeps aspect ratio */
+        max-height: 50px; /* Ensures it doesn't get too tall */
+        padding: 5px 0; /* Adds a bit of space above and below */
+      }
+      .footer-logo {
+        width: 120px; /* Adjust size if needed */
+        height: auto;
+        position: absolute;
+        right: 10px;
+        bottom: 10px;
+      }
+      .has-submenu > a {
+        font-size: 16px; /* Adjust size as needed */
+        color: white; /* Change text color */
+        font-weight: bold; /* Optional: Make text bold */
+      }
+      .submenu > a {
+        font-size: 16px; /* Adjust size as needed */
+        color: gainsboro; /* Change text color */
+        font-weight: normal; /* Optional: Make text bold */
+      }
+
+      .has-submenu > a:hover {
+        background: #0088ff; /* Lighter blue on hover */
+        color: #ffff00;
+      }
+
+      .submenu > a:hover {
+        background: #0088ff; /* Lighter blue on hover */
+        color: #ffff00;
+      }
+
+      .menu-text {
+        transition: opacity 0.3s ease;
+        white-space: nowrap;
+        font-size: 18px; /* Adjust size as needed */
+        font-weight: bold; /* Optional: Makes text bolder */
+      }
+
+      nav.collapsed .menu-text {
+        opacity: 0;
+        transition: opacity 0.3s ease; /* Fix transition timing */
+      }
+      nav.collapsed ul li a .menu-text {
+        display: none; /* Hides text when collapsed */
+      }
+
+      nav.collapsed .has-submenu {
+        display: none; /* Hides submenu when collapsed */
+      }
+
+      nav.collapsed .submenu {
+        display: none; /* Hides submenu when collapsed */
+      }
+
+      .has-submenu img {
+        width: 20px; /* Adjust width as needed */
+        height: 20px; /* Adjust height as needed */
+        margin-right: 20px; /* Adjust spacing between image and text */
+      }
+
+      .submenu img {
+        width: 20px; /* Adjust width as needed */
+        height: 20px; /* Adjust height as needed */
+        margin-right: 20px; /* Adjust spacing between image and text */
+      }
+      /* Separate divs for menu title and content */
+      #selected-menu-title {
+        height: 30px; /* Adjust as needed */
+        display: flex;
+        justify-content: right; /* Centers text horizontally */
+        align-items: center; /* Centers text vertically */
+        text-align: right; /* Ensures text is centered */
+        padding: 10px;
+        font-size: 18px; /* Adjust text size */
+        font-weight: bold;
+        color: #333; /* Adjust color as needed */
+        background: linear-gradient(to right, #0033cc 0%, #6699ff 100%);
+        /* Optional: Add a separator
+            border-bottom: 1px dashed #ddd;
+            */
+        text-decoration: underline; /* Adds underline to the text */
+      }
+      #web-container {
+        flex: 1;
+        width: 100%;
+        height: 100%;
+      }
+      #web-container iframe {
+        width: 100%;
+        height: 100%;
+        border: none;
+      }
+      .footer-text p {
+        font-size: 10px; /* Adjust as needed */
+        color: gainsboro; /* Change to your preferred color */
+        margin: 0px 0; /* Reduce space between lines */
+      }
+      #visitorCount {
+            color: cyan; /* Set text color to yellow */
+            font-size: 12px; /* Set font size to 20px (you can adjust this value) */
+            font-weight: normal; /* Optional: makes the text bold */
+        }
+    </style>
+
+    <script>
+      let currentIndex = 1; // Default to Sigma Information System
+      let currentMenuTitle = "General Overview";
+      let refreshCountdown = 360; // Start countdown from 30 seconds
+      let initTimeOut = 360;
+
+      function loadPage(index, menuTitle) {
+        console.log("--loadPage--");
+        console.log("index=" + index);
+        console.log("menuTitle=" + menuTitle);
+
+        var url = "";
+        var contentTitle = document.getElementById("selected-menu-title");
+        var contentContainer = document.getElementById("web-container");
+        //var newURL = "/miscastlestech/castles_mcc.html&menu=" + menuTitle;
+        var currentUser = localStorage.getItem("currentUserName");
+
+        console.log("contentTitle=" + contentTitle);
+        console.log("contentContainer=" + contentContainer);
+        console.log("currentUser=" + currentUser);
+
+        contentTitle.innerHTML = "<h5><strong>" + menuTitle + "</strong></h5>";
+
+        // Store the currently loaded page
+        currentIndex = index;
+        currentMenuTitle = menuTitle;
+
+        switch (index) {
+          case 1: // General Overview
+            url =
+              "/miscastlestech/service_main.php?username=eFSR%20Management%20System(Castles-PH)&searchby=METROBANK&userkey=ktvj8umxm33qgamt9a&department=[NOT%20SPECIFIED]&hide_header=1";
+
+            break;
+          case 2: // Active POS Terminal
+            url =
+              "/miscastlestech/active_pos.php?username=eFSR%20Management%20System(Castles-PH)&searchby=METROBANK&userkey=ktvj8umxm33qgamt9a&department=[NOT%20SPECIFIED]&hide_header=1";
+
+            break;
+          case 3: // Monthly Service
+            url =
+              "/miscastlestech/service_monthly.php?username=eFSR%20Management%20System(Castles-PH)&searchby=METROBANK&userkey=ktvj8umxm33qgamt9a&department=[NOT%20SPECIFIED]&hide_header=1";
+
+            break;
+          case 4: // Unclosed Ticket
+            url =
+              "/miscastlestech/unclosed_ticket_detail.php?username=eFSR%20Management%20System(Castles-PH)&searchby=METROBANK&userkey=ktvj8umxm33qgamt9a&department=[NOT%20SPECIFIED]&hide_header=1";
+
+            break;
+          case 5: // Pending eFSR
+            url =
+              "/miscastlestech/pending_efsr.php?username=eFSR%20Management%20System(Castles-PH)&searchby=METROBANK&userkey=ktvj8umxm33qgamt9a&department=[NOT%20SPECIFIED]&hide_header=1";
+
+            break;
+          case 6: // MSP
+            url =
+              "/miscastlestech/msp_onboard_detail.php?username=eFSR%20Management%20System(Castles-PH)&searchby=METROBANK&userkey=ktvj8umxm33qgamt9a&department=[NOT%20SPECIFIED]&hide_header=1";
+
+            break;
+            case 7: // Installation Request
+            url =
+              "/miscastlestech/installation_detail.php?username=eFSR%20Management%20System(Castles-PH)&searchby=Installation Detail List&searchvalue=0|0|0000-00-00|0000-00-00|0|1|15&userkey=ktvj8umxm33qgamt9a&department=[NOT%20SPECIFIED]&client=METROBANK&jobtype=-&category=-&title=-&tcount=-&hide_header=1";
+
+            break;
+            case 8: // Services
+            url =
+              "/miscastlestech/service_detail.php?username=eFSR%20Management%20System(Castles-PH)&searchby=Service Detail List 2&searchvalue=0|0|0000-00-00|0000-00-00|0|0|0|21|0|0|0|[NOT SPECIFIED]|[NOT SPECIFIED]|0|[NOT SPECIFIED]|0|1|15|0&userkey=ktvj8umxm33qgamt9a&department=[NOT%20SPECIFIED]&client=METROBANK&jobtype=-&category=-&title=-&tcount=-&hide_header=1";
+
+            break;
+            case 9: // Field Engineer Activity
+            url =
+              "/miscastlestech/field_engineer_activity.html";
+
+            break;
+            case 10: // Inventory
+            url =
+              "/miscastlestech/inventory_detail.php?username=eFSR%20Management%20System(Castles-PH)&searchby=METROBANK&userkey=ktvj8umxm33qgamt9a&department=[NOT%20SPECIFIED]&hide_header=1";
+
+              break;
+          default:
+            url = "about:blank";
+            break;
+        }
+
+        document.getElementById("current-user").innerText = currentUser
+          ? "User: " + currentUser
+          : "User: Guest";
+
+        contentContainer.innerHTML = '<iframe src="' + url + '"></iframe>';
+
+        // Reset countdown when a new page is loaded
+        refreshCountdown = initTimeOut;
+        updateCounterDisplay();
+      }
+
+      // Function to update the refresh countdown UI
+      function updateCounterDisplay() {
+        document.getElementById("refresh-counter").innerText =
+          "Auto Refresh in: " + refreshCountdown + "s";
+      }
+
+      function autoRefreshPage(index, menuTitle) {
+        loadPage(index, menuTitle);
+        document.getElementById("refresh-counter").innerText =
+          "Loading page...";
+        refreshCountdown = initTimeOut; // Reset countdown
+      }
+
+      function updateDateTime() {
+        let now = new Date();
+
+        // Format date
+        let options = { year: "numeric", month: "long", day: "numeric" };
+        let formattedDate = now.toLocaleDateString(undefined, options);
+
+        // Format time
+        let formattedTime = now.toLocaleTimeString(undefined, {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit"
+        });
+
+        document.getElementById("current-date").textContent = formattedDate;
+        document.getElementById("current-time").textContent = formattedTime;
+      }
+
+      // Update the refresh counter every second
+      setInterval(() => {
+        refreshCountdown--; // Decrease countdown
+        updateCounterDisplay();
+
+        if (refreshCountdown < 0) {
+          autoRefreshPage(currentIndex, currentMenuTitle); // When countdown reaches 0, refresh
+        }
+      }, 1000);
+
+      // Update date-time every second
+      setInterval(updateDateTime, 1000);
+    </script>
+
+    <script>
+      function showUnderDevelopment(section) {
+        document.getElementById("content").innerHTML =
+          "<h2>" + section + "</h2><p></p>";
+      }
+    </script>
+
+    <script>
+      function toggleMenu() {
+        let nav = document.querySelector("nav");
+        let menuIcon = document.getElementById("menu-icon");
+
+        // Toggle the "collapsed" class
+        nav.classList.toggle("collapsed");
+
+        console.log("Toggling menu...");
+        console.log(
+          "Current state:",
+          nav.classList.contains("collapsed") ? "Collapsed" : "Expanded"
+        );
+
+        // Change menu icon based on collapsed state
+        if (nav.classList.contains("collapsed")) {
+          menuIcon.src = "/miscastlestech/images/ic_nav_right.png"; // Expanded state
+        } else {
+          menuIcon.src = "/miscastlestech/images/ic_nav_left.png"; // Shrink state
+        }
+      }
+    </script>
+
+    <script>
+      function goToLogIn() {
+        localStorage.removeItem("loggedIn");
+        window.location.href = "/miscastlestech/login.html";
+      }
+    </script>
+
+<script>
+  // Function to log the visitor on page load
+  function logVisitor() {
+    // Gather client-side info
+    const browser = navigator.userAgent || 'Unknown';
+    const language = navigator.language || 'Unknown';
+    const resolution = screen.width && screen.height ? `${screen.width}x${screen.height}` : 'Unknown';
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || (new Date().getTimezoneOffset() + "min");
+
+    // Prepare the POST data
+    const data = new URLSearchParams();
+    data.append("browser", browser);
+    data.append("language", language);
+    data.append("resolution", resolution);
+    data.append("timezone", timezone);
+
+    // Send data to server
+    fetch('/miscastlestech/visitor_log.php', {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: data.toString()
+    })
+    .then(response => response.text())  // Handle response as text
+    .then(data => {
+      console.log("Visitor log response:", data);  // Log the server response
+      const vc = document.getElementById("visitorCount");
+      if (vc) vc.innerHTML = "Visitor count:" + data;
+    })
+    .catch(error => {
+      console.error('Error logging visitor:', error);
+      const vc = document.getElementById("visitorCount");
+      if (vc) vc.innerHTML = "Error loading visitor count.";
+    });
+  }
+
+</script>
+
+  </head>
+  <body onload="loadPage(1, 'General Overview'); logVisitor();">
+    <header>
+      <div class="header-left">
+        <img
+          src="/miscastlestech/images/metrobank_logo.png"
+          alt="Castles Logo"
+          class="header-logo"
+          onclick="loadPage(1)"
+          style="cursor: pointer;"
+        />
+      </div>
+      <div class="header-right">
+        <div id="current-date"></div>
+        <div id="current-time"></div>        
+        <div id="current-user"></div>
+        <div id="refresh-counter">Refresh Count: 0</div>
+      </div>
+    </header>
+    <div class="container">
+      <nav>
+        <ul>
+          <li>
+            <a href="#" onclick="toggleMenu()" style="color: #ffff99;">
+              <img
+                src="/miscastlestech/images/ic_nav_left.png"
+                alt="MENU"
+                id="menu-icon"
+                style="width: 20px; height: 20px;margin-right: 20px;"
+              />
+              <strong class="menu-text"> MENU </strong>
+            </a>
+          </li>
+
+          <li class="has-submenu">
+            <a href="#"
+              ><img
+                src="/miscastlestech/images/ic_dashboard_operation.png"
+                alt="Dashboard"
+              />Dashboard (Operation)</a
+            >
+            <ul class="submenu">
+              <li class="submenu">
+                <a href="#" onclick="loadPage(1, 'General Overview')"
+                  >> General Overview</a
+                >
+              </li>
+              <li class="submenu">
+                <a href="#" onclick="loadPage(2, 'Active POS Terminal')"
+                  >> Active POS Terminal</a
+                >
+              </li>
+              <li class="submenu">
+                <a href="#" onclick="loadPage(3, 'Monthly Service')"
+                  >> Monthly Service</a
+                >
+              </li>
+              <li class="submenu">
+                <a href="#" onclick="loadPage(4, 'Unclosed Ticket')"
+                  >> Unclosed Ticket</a
+                >
+              </li>
+              <li class="submenu">
+                <a href="#" onclick="loadPage(5, 'Pending eFSR')"
+                  >> Pending eFSR</a
+                >
+              </li>
+            </ul>
+            <a href="#"
+              ><img
+                src="/miscastlestech/images/ic_dashboard_merchant.png"
+                alt="Dashboard"
+              />Dashboard (MSP)</a
+            >
+            <ul class="submenu">
+              <li class="submenu">
+                <a href="#" onclick="loadPage(6, 'MSP Onboard')">> Onboard</a>
+              </li>
+            </ul>
+            <a href="#"
+              ><img
+                src="/miscastlestech/images/ic_search.png"
+                alt="Dashboard"
+              />Search</a
+            >
+            <ul class="submenu">
+              <li class="submenu">
+                <a href="#" onclick="loadPage(7, 'Installation Request')"
+                  >> Installation Request</a
+                >
+              </li>
+              <li class="submenu">
+                <a href="#" onclick="loadPage(8, 'Services')"
+                  >> Services</a
+                >
+              </li>
+              <li class="submenu">
+                <a href="#" onclick="loadPage(9, 'Field Engineer Activity')"
+                  >> Field Engineer Activity</a
+                >
+              </li>
+              <li class="submenu">
+                <a href="#" onclick="loadPage(10, 'Inventory')"
+                  >> Inventory</a
+                >
+              </li>
+            </ul>
+          </li>
+          <!-- 
+                    <li class="has-submenu"><a href="#" onclick="loadPage(0, 'Services')"><img src="/miscastlestech/images/ic_services.png" alt="Services"> Services</a></li>
+                    <li class="has-submenu"><a href="#" onclick="loadPage(0, 'Contact')"><img src="/miscastlestech/images/ic_contact.png" alt="Contact"> Contact</a></li>
+                    <li class="has-submenu"><a href="#" onclick="loadPage(0, 'About')"><img src="/miscastlestech/images/ic_about.png" alt="About"> About</a></li>    
+                -->
+
+          <li class="has-submenu">
+            <a href="#" onclick="goToLogIn()"
+              ><img src="/miscastlestech/images/ic_logout.png" alt="Logout" />
+              Logout</a
+            >
+          </li>
+        </ul>
+      </nav>
+
+      <div id="web-container"></div>
+      <!-- Web Content / Iframe -->
+    </div>
+
+    <div id="selected-menu-title"></div>
+    <!-- Selected Sub-Menu Title -->
+
+    <footer class="footer">
+      <div class="footer-content">
+        <div class="footer-text">
+          <p>&copy; Feb 2025 Castles Technology-PH</p>
+          <p>All Rights Reserved</p>
+          <p>Develop By: Stephen I. Dumili (+63-927-864-4531)</p>
+          <br>
+          <p id="visitorCount">Loading visitor count...</p>
+          <br>
+        </div>
+        <div class="footer-logo-container">
+          <img
+            src="/miscastlestech/images/castles.png"
+            alt="Logo"
+            class="footer-logo"
+          />
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

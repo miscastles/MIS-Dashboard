@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login</title>
+
+    <style>
+      body {
+        font-family: "Century Gothic", Arial, sans-serif;
+        background: linear-gradient(to bottom right, #99ccff, #e6f2ff);
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        margin: 0;
+      }
+
+      /* Apply Century Gothic font */
+      button,
+      input {
+        font-family: "Century Gothic", Arial, sans-serif;
+      }
+
+      /* Modal styling */
+      .modal {
+        display: block;
+        position: fixed;
+        z-index: 1;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      .modal-content {
+        background: linear-gradient(to bottom right, #0033cc 0%, #6699ff 100%);
+        margin: 10% auto;
+        padding: 20px;
+        border: 0px solid #888;
+        width: 250px;
+        border-radius: 8px;
+        text-align: center;
+        position: relative;
+      }
+
+      /* Client logo */
+      .client-logo {
+        width: 200px;
+        height: auto;
+        display: block;
+        margin: 0 auto;
+      }
+
+      h2 {
+        color: #d9d9d9;
+        font-size: 14px;
+        text-align: center;
+      }
+
+      /* Close button */
+      .close {
+        position: absolute;
+        top: 10px;
+        right: 15px;
+        font-size: 20px;
+        cursor: pointer;
+        font-weight: bold;
+      }
+
+      /* Input field wrapper */
+      .input-wrapper {
+        position: relative;
+        width: 100%;
+        display: flex;
+        align-items: center;
+      }
+
+      /* Input styling */
+      input {
+        width: 100%;
+        padding: 8px;
+        padding-right: 30px; /* Space for X icon */
+        margin: 10px 0;
+        display: block;
+        border: 1px solid #ccc;
+        border-radius: 5px;
+        font-size: 12px;
+        text-transform: uppercase; /* Converts text to uppercase */
+        font-weight: bold;
+      }
+
+      /* Clear (X) button */
+      .clear-btn {
+        position: absolute;
+        right: 10px;
+        cursor: pointer;
+        font-size: 16px;
+        color: gray;
+        display: none;
+      }
+
+      .clear-btn:hover {
+        color: black;
+      }
+
+      /* Button styling */
+      button {
+        width: 100%;
+        padding: 10px;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        color: white;
+        margin-top: 10px;
+      }
+
+      .login-btn {
+        background-color: #28a745;
+      }
+
+      .login-btn:hover {
+        background-color: #218838;
+      }
+
+      .register-btn {
+        background-color: #007bff; /* Normal state */
+        color: white;
+        cursor: pointer;
+      }
+
+      .register-btn:disabled {
+        background-color: #b3b3b3; /* Grayish disabled state */
+        cursor: not-allowed;
+      }
+
+      .register-btn:hover {
+        background-color: #0056b3;
+      }
+
+      .logout-btn {
+        background-color: #dc3545;
+      }
+
+      .logout-btn:hover {
+        background-color: #c82333;
+      }
+
+      #error-msg {
+        color: red;
+        display: none;
+      }
+
+      /* Provider details section */
+      .provider-section {
+        text-align: center;
+        font-size: 10px;
+        color: #d9d9d9;
+        margin-top: 20px;
+      }
+
+      .provider-section p {
+        margin: 0;
+        line-height: 1.2;
+      }
+
+      .provider-logo {
+        width: 100px;
+        height: auto;
+        margin-top: 5px;
+      }
+
+      .or-separator {
+        color: #cccccc;
+        font-weight: normal;
+      }
+
+      .or-separator span {
+        font-size: 12px;
+        color: #cccccc;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- CryptoJS script -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+
+    <script>
+      function md5(pValue) {
+        const hashedValue = CryptoJS.MD5(pValue).toString(CryptoJS.enc.Hex); // Use Hex encoding instead of Base64
+        return hashedValue.toUpperCase(); // Ensure uppercase letters
+      }
+    </script>
+
+    <script>
+      // Declare a global variable
+      let globalResult;
+      let globalIPAddress = "0.0.0.0";
+
+      window.onload = function() {
+        //document.getElementById("username").focus(); // auto focus on search input when page is loaded
+        if (localStorage.getItem("loggedIn") === "true") {
+          let modalContent = document.getElementById("modal-content");
+          modalContent.innerHTML = `
+                      <h2>You are already logged in</h2>
+                      <!-- <button class="login-btn" onclick="goToHome()">Go to Home</button> --> 
+                      <button class="logout-btn" onclick="logout()">Logout</button>
+                  `;
+        }
+      };
+
+      function submitLogin() {
+        var username = document.getElementById("username")
+          ? document.getElementById("username").value.toUpperCase()
+          : "";
+        var password = document.getElementById("password")
+          ? document.getElementById("password").value.toUpperCase()
+          : "";
+
+        console.log("MD5 password:", md5(password));
+
+        // Get IP address and handle login logic after it
+        getIPAddress().then(ip => {
+          var globalIPAddress = ip; // Ensure the IP is set before using it
+          console.log("globalIPAddress:", globalIPAddress);
+
+          // Get user credentials
+          apiGETRequet(
+            "Search",
+            "User Credential",
+            username + "|" + md5(password),
+            "GetInfoDetail"
+          ).then(() => {
+            // Now globalResult is set
+            console.log("apiGETRequet, result:", globalResult);
+
+            var ParticularID = getValueFromJSONString(
+              globalResult,
+              "ParticularID"
+            );
+            var UserID = getValueFromJSONString(globalResult, "UserID");
+            var UserName = getValueFromJSONString(globalResult, "UserName");
+            var Name = getValueFromJSONString(globalResult, "Name");
+
+            console.log("ParticularID:", ParticularID);
+            console.log("UserID:", UserID);
+            console.log("Name:", Name);
+
+            if (ParticularID > 0) {
+              localStorage.setItem("loggedIn", "true");
+              localStorage.setItem("currentUserID", ParticularID);
+              localStorage.setItem("currentUserName", Name);
+
+              // Save user login with IP
+              let p_SQL = "";
+              p_SQL =
+                ` (${addSingleQuote(getCurrentDateTime())}, ` +
+                `${addSingleQuote(UserID)}, ` +
+                `${addSingleQuote(UserName)}, ` +
+                `${addSingleQuote(Name)}, ` +
+                `${addSingleQuote(globalIPAddress)}, ` + // Use the set globalIPAddress here
+                `${addSingleQuote("Web Access")}, ` +
+                `${addSingleQuote("User LogIn")}, ` +
+                `${addSingleQuote("0")}, ` +
+                `${addSingleQuote("FAILED")}, ` +
+                `${addSingleQuote("v1.0.0.0")})`;
+
+              apiPOSTRequet(
+                "Insert",
+                "",
+                "",
+                "User Log",
+                p_SQL,
+                "InsertMaintenanceMaster"
+              ).then(() => {
+                // Now globalResult is set
+                console.log("apiPOSTRequet, result:", globalResult);
+              });
+
+              window.location.href = "/miscastlestech/castles_mcc.html";
+            } else {
+              if (document.getElementById("error-msg")) {
+                document.getElementById("error-msg").style.display = "block";
+              }
+            }
+          });
+        });
+      }
+
+      function register() {
+        window.location.href = "/miscastlestech/register.html";
+      }
+
+      function goToHome() {
+        window.location.href = "/miscastlestech/castles_mcc.html";
+      }
+
+      function logout() {
+        localStorage.removeItem("loggedIn");
+        window.location.reload();
+      }
+
+      function closePage() {
+        window.location.href = "https://www.google.com";
+      }
+
+      function toggleClearButton(id) {
+        var input = document.getElementById(id);
+        var clearBtn = input.nextElementSibling; // Get the next sibling (clear button)
+        clearBtn.style.display = input.value.length > 0 ? "inline" : "none";
+      }
+
+      function clearInput(id) {
+        var input = document.getElementById(id);
+        input.value = "";
+        toggleClearButton(id);
+      }
+
+      function handleEnter(event) {
+        if (event.key === "Enter") {
+          submitLogin(); // Call function when Enter is pressed
+        }
+      }
+
+      // ---------------------------------------------------------------------
+      // API
+      // ---------------------------------------------------------------------
+      // GET METHOD
+      let username = "miscastles@castech.asia";
+      let password = "ktvj8umxm33qgamt9a";
+      let apiKey = "77b10e301b4b426d17a793edc9894d62";
+      let content_type = "application/json";
+      let end_point = "api/api.php?";
+      async function apiGETRequet(
+        p_StatementType,
+        p_SearchBy,
+        p_SearchValue,
+        p_Action
+      ) {
+        const url = `api/api.php?api_key=${apiKey}&p_StatementType=${encodeURIComponent(
+          p_StatementType
+        )}&p_SearchBy=${encodeURIComponent(
+          p_SearchBy
+        )}&p_SearchValue=${encodeURIComponent(
+          p_SearchValue
+        )}&action=${encodeURIComponent(p_Action)}`;
+
+        console.log("--fetchGetData--");
+        console.log("p_StatementType:", p_StatementType);
+        console.log("p_SearchBy:", p_SearchBy);
+        console.log("p_SearchValue:", p_SearchValue);
+        console.log("p_Action:", p_Action);
+        console.log("URL:", url);
+
+        try {
+          const response = await fetch(url, {
+            method: "GET",
+            headers: {
+              Authorization: "Basic " + btoa(`${username}:${password}`),
+              "Content-Type": "application/json"
+            },
+            credentials: "include"
+          });
+
+          if (!response.ok) {
+            throw new Error(
+              `HTTP error! Status: ${response.status} ${response.statusText}`
+            );
+          }
+
+          const jsonData = await response.json();
+          console.log("API Response:", jsonData);
+
+          globalResult = JSON.stringify(jsonData);
+        } catch (error) {
+          console.error("Fetch error:", error);
+        }
+      }
+
+      // PUT METHOD
+      async function apiPUTRequet(
+        p_StatementType,
+        p_SearchBy,
+        p_SearchValue,
+        p_Action
+      ) {
+        const url =
+          end_point +
+          `api_key=${apiKey}&p_StatementType=${encodeURIComponent(
+            p_StatementType
+          )}&p_SearchBy=${encodeURIComponent(
+            p_SearchBy
+          )}&p_SearchValue=${encodeURIComponent(
+            p_SearchValue
+          )}&action=${encodeURIComponent(p_Action)}`;
+
+        console.log("--apiPUTRequet--");
+        console.log("p_StatementType:", p_StatementType);
+        console.log("p_SearchBy:", p_SearchBy);
+        console.log("p_SearchValue:", p_SearchValue);
+        console.log("p_Action:", p_Action);
+        console.log("URL:", url);
+
+        try {
+          const response = await fetch(url, {
+            method: "GET",
+            headers: {
+              Authorization: "Basic " + btoa(`${username}:${password}`),
+              "Content-Type": content_type
+            },
+            credentials: "include"
+          });
+
+          if (!response.ok) {
+            throw new Error(
+              `HTTP error! Status: ${response.status} ${response.statusText}`
+            );
+          }
+
+          const jsonData = await response.json();
+          console.log("API Response:", jsonData);
+
+          globalResult = JSON.stringify(jsonData);
+        } catch (error) {
+          console.error("Fetch error:", error);
+        }
+      }
+
+      // DELETE METHOD
+      async function apiDELETERequet(
+        p_StatementType,
+        p_SearchBy,
+        p_SearchValue,
+        p_Action
+      ) {
+        const url = `api/api.php?api_key=${apiKey}&p_StatementType=${encodeURIComponent(
+          p_StatementType
+        )}&p_SearchBy=${encodeURIComponent(
+          p_SearchBy
+        )}&p_SearchValue=${encodeURIComponent(
+          p_SearchValue
+        )}&action=${encodeURIComponent(p_Action)}`;
+
+        console.log("--apiDELETERequet--");
+        console.log("p_StatementType:", p_StatementType);
+        console.log("p_SearchBy:", p_SearchBy);
+        console.log("p_SearchValue:", p_SearchValue);
+        console.log("p_Action:", p_Action);
+        console.log("URL:", url);
+
+        try {
+          const response = await fetch(url, {
+            method: "DELETE",
+            headers: {
+              Authorization: "Basic " + btoa(`${username}:${password}`),
+              "Content-Type": content_type
+            },
+            credentials: "include"
+          });
+
+          if (!response.ok) {
+            throw new Error(
+              `HTTP error! Status: ${response.status} ${response.statusText}`
+            );
+          }
+
+          const jsonData = await response.json();
+          console.log("API Response:", jsonData);
+
+          globalResult = JSON.stringify(jsonData);
+        } catch (error) {
+          console.error("Fetch error:", error);
+        }
+      }
+      // POST METHOD
+      async function apiPOSTRequet(
+        p_StatementType,
+        p_SearchBy,
+        p_SearchValue,
+        p_MaintenanceType,
+        p_SQL,
+        p_Action
+      ) {
+        const username = "miscastles@castech.asia";
+        const password = "ktvj8umxm33qgamt9a";
+        const apiKey = "77b10e301b4b426d17a793edc9894d62";
+        const url =
+          end_point +
+          `api_key=${apiKey}&action=${encodeURIComponent(p_Action)}`;
+
+        console.log("--apiPOSTRequet--");
+        console.log("p_StatementType:", p_StatementType);
+        console.log("p_SearchBy:", p_SearchBy);
+        console.log("p_SearchValue:", p_SearchValue);
+        console.log("p_MaintenanceType:", p_MaintenanceType);
+        console.log("p_SQL:", p_SQL);
+        console.log("p_Action:", p_Action);
+        console.log("URL:", url);
+
+        const requestBody = {
+          p_StatementType: p_StatementType,
+          p_SearchBy: p_SearchBy,
+          p_SearchValue: p_SearchValue,
+          p_MaintenanceType: p_MaintenanceType,
+          p_SQL: p_SQL
+        };
+
+        // Convert object to JSON
+        const jsonBody = JSON.stringify(requestBody, null, 2);
+        console.log(jsonBody);
+
+        console.log("requestBody:", requestBody);
+
+        try {
+          const response = await fetch(url, {
+            method: "POST",
+            headers: {
+              Authorization: "Basic " + btoa(`${username}:${password}`),
+              "Content-Type": content_type
+            },
+            credentials: "include",
+            body: jsonBody // Add p_SQL and other values in the request body
+          });
+
+          if (!response.ok) {
+            throw new Error(
+              `HTTP error! Status: ${response.status} ${response.statusText}`
+            );
+          }
+
+          const jsonData = await response.json();
+          console.log("API Response:", jsonData);
+
+          globalResult = JSON.stringify(jsonData);
+        } catch (error) {
+          console.error("Fetch error:", error);
+        }
+      }
+      // ---------------------------------------------------------------------
+      // API
+      // ---------------------------------------------------------------------
+
+      // ---------------------------------------------------------------------
+      // Function
+      // ---------------------------------------------------------------------
+      function getValueFromJSONString(jsonString, pFieldTag) {
+        let sValue = "";
+
+        try {
+          const jsonObj = JSON.parse(jsonString);
+          // Check if the field exists and is a string that looks like JSON
+          if (
+            jsonObj.data &&
+            jsonObj.data[0] &&
+            jsonObj.data[0].outParamValue
+          ) {
+            const outParamValueObj = JSON.parse(jsonObj.data[0].outParamValue);
+            sValue = outParamValueObj[pFieldTag] || "";
+          }
+        } catch (error) {
+          console.warn(
+            `Error message: ${error.message}\n\nTag Field: [${pFieldTag}]\nData: [${jsonString}]`
+          );
+          alert(
+            `JSON parse error: ${error.message}\n\nTag Field: [${pFieldTag}]\nData: [${jsonString}]`
+          );
+        }
+
+        return sValue;
+      }
+
+      function getCurrentDateTime() {
+        const now = new Date();
+
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, "0"); // Months are 0-based
+        const day = String(now.getDate()).padStart(2, "0");
+        const hours = String(now.getHours()).padStart(2, "0");
+        const minutes = String(now.getMinutes()).padStart(2, "0");
+        const seconds = String(now.getSeconds()).padStart(2, "0");
+
+        return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+      }
+
+      function addSingleQuote(pValue) {
+        return `'${pValue}'`;
+      }
+
+      async function getIPAddress() {
+        try {
+          let response = await fetch("https://api64.ipify.org?format=json");
+          let data = await response.json();
+          console.log("User IP Address:", data.ip);
+          return data.ip;
+        } catch (error) {
+          console.error("Error fetching IP address:", error);
+          return "Unable to retrieve IP";
+        }
+      }
+    </script>
+
+    <div id="loginModal" class="modal">
+      <div class="modal-content" id="modal-content">
+        <span class="close" onclick="closePage()">&times;</span>
+        <img
+          src="/miscastlestech/images/metrobank_logo.png"
+          alt="Client Logo"
+          class="client-logo"
+        />
+        <br />
+        <h2>Login into your credentials</h2>
+
+        <div class="input-wrapper">
+          <input
+            type="text"
+            placeholder="Enter username"
+            id="username"
+            oninput="toggleClearButton('username')"
+          />
+          <span class="clear-btn" onclick="clearInput('username')"
+            >&times;</span
+          >
+        </div>
+
+        <div class="input-wrapper">
+          <input
+            type="password"
+            placeholder="Enter password"
+            id="password"
+            oninput="toggleClearButton('password')"
+            onkeydown="handleEnter(event)"
+          />
+          <span class="clear-btn" onclick="clearInput('password')"
+            >&times;</span
+          >
+        </div>
+
+        <p id="error-msg">Invalid username or password!</p>
+        <button class="login-btn" onclick="submitLogin()">Login</button>
+        <p class="or-separator">-- <span>OR</span> --</p>
+        <button class="register-btn" id="registerBtn" disabled>
+          Register Now
+        </button>
+
+        <!-- Provider Details -->
+        <div class="provider-section">
+          <p>Powered by</p>
+          <img
+            src="/miscastlestech/images/castles.png"
+            alt="Provider Logo"
+            class="provider-logo"
+          />
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

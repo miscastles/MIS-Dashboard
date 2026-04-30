@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Field Engineer Location Viewer</title>
+  
+  <script src="scripts/apiClient.js"></script>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      display: flex;
+      font-family: Arial, sans-serif;
+    }
+    #field_engineer-list {
+      width: 25%;
+      border-right: 2px solid #ddd;
+      padding: 10px;
+      box-sizing: border-box;
+    }
+    #field_engineer-list ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    #field_engineer-list li {
+      padding: 10px;
+      border-bottom: 1px solid #ccc;
+      cursor: pointer;
+    }
+    #field_engineer-list li:hover {
+      background-color: #f0f0f0;
+    }
+    #field_engineer-detail {
+      width: 75%;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+    .card {
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      padding: 15px;
+      margin-bottom: 15px;
+    }
+    .card-header {
+      font-weight: normal;
+      font-size: 14px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .activity-row {
+      font-size: 10px;
+      margin-left: 10px;
+    }
+    .card-header span:last-child {
+      font-size: 20px;
+    }
+    #field_engineer-list li {
+      font-size: 16px; /* 👈 Add this */
+      padding: 10px;
+      border-bottom: 1px solid #ccc;
+      cursor: pointer;
+    }
+    #field_engineer-list-label {
+      font-weight: bold;
+      font-size: 18px;
+      margin-bottom: 10px;
+      background-color: #f0f0f0;
+      padding: 8px;
+      border-radius: 4px;
+    }
+    .field_engineer-title-header {
+      font-size: 20px;
+      font-weight: bold;
+      margin-bottom: 10px;
+      background-color: #e0e0e0;
+      padding: 10px;
+      border-radius: 4px;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* Resized spinner */
+    #loading-spinner .spinner {
+      border: 2px solid #f3f3f3;
+      border-top: 4px solid #3498db;
+      border-radius: 50%;
+      width: 20px;  /* Adjust this value to resize */
+      height: 20px; /* Adjust this value to resize */
+      animation: spin 2s linear infinite;
+    }
+
+    /* Fade-in animation for list items */
+    .fade-in {
+      animation: fadeIn 1s ease-in-out;
+    }
+
+    @keyframes fadeIn {
+      0% { opacity: 0; }
+      100% { opacity: 1; }
+    }
+  </style>
+
+</head>
+<body>
+
+<div id="field_engineer-list">
+  <!-- Flex container for label, spinner, and button -->
+  <div id="field_engineer-list-label" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+    <span id="field_engineer-list-text">Loading...</span>
+    
+    <!-- Refresh button -->
+    <button id="refresh-field-engineer"
+            onclick="fetchfield_engineerList();fetchfield_engineerActivity(0, null, null, null, null)"
+            style="padding: 8px 30px; background-color: #00b33c; color: white; border: none; border-radius: 4px; cursor: pointer; margin-left: 10px;">
+      Refresh
+    </button>
+  </div>
+  
+  <!-- The actual list -->
+  <ul id="field_engineerList"></ul>
+
+</div>
+
+<div id="field_engineer-detail">
+  <div id="field_engineerDetails"></div>
+  <div id="cards-container"></div> <!-- Added container for cards -->
+</div>
+
+<script>
+  const username = "miscastles@castech.asia";
+  const password = "ktvj8umxm33qgamt9a";
+  const apikey = "77b10e301b4b426d17a793edc9894d62";
+
+  let latestid = null;
+  let latestfield_engineerName = null;
+  let latestTitle = null;
+
+  // for map
+  let map;
+  let marker;
+
+  document.addEventListener("DOMContentLoaded", fetchfield_engineerList);
+
+  function fetchfield_engineerList() {
+  // Clear the existing list before fetching new data
+  const list = document.getElementById("field_engineerList");
+
+  // calculate available height dynamically
+  function adjustListHeight() {
+    const headerHeight = 60;  // adjust based on your top header height
+    const footerHeight = 60;   // adjust based on blue bar height
+    const availableHeight = window.innerHeight - (headerHeight + footerHeight);
+
+    list.style.maxHeight = availableHeight + "px";
+    list.style.overflowY = "auto";
+    list.style.overflowX = "hidden";
+    list.style.border = "1px solid #ccc";
+    list.style.borderRadius = "6px";
+    list.style.padding = "10px";
+    list.style.backgroundColor = "#fff";
+    list.style.scrollBehavior = "smooth";
+  }
+
+  // apply on load + resize
+  adjustListHeight();
+  window.addEventListener("resize", adjustListHeight);
+
+
+  list.innerHTML = "";  // Clears the list items
+
+  // Clear field engineer activity container
+  const fieldEngineerElement = document.getElementById("field_engineerDetails");
+  if (fieldEngineerElement) {
+    fieldEngineerElement.innerHTML = "";  // Clears activity details
+  }
+
+  // Set the label text to "Loading..."
+  document.getElementById("field_engineer-list-text").textContent = "Loading...";
+
+  const sSearchBy = "FSR-Field Engineer List";
+  const sSearchValue = "";
+  const apiUrl = `api/api.php?api_key=${apikey}&bank=${loadBankCode()}+&p_StatementType=View&p_SearchBy=${sSearchBy}&p_SearchValue=${sSearchValue}&action=ViewAdvanceDetail`;
+
+  // Fetch the data
+  fetch(apiUrl, {
+    method: "GET",
+    headers: {
+      "Authorization": "Basic " + btoa(username + ":" + password),
+      "Content-type": "application/json",
+    },
+    credentials: 'include',
+  })
+  .then(res => res.json())
+  .then(data => {
+    if (data.resp_code === "200") {
+      // Update the label with the field engineer count
+      document.getElementById("field_engineer-list-text").textContent = `SELECT FIELD ENGINEER (${data.data.length})`;
+
+      // Process and append the data to the list
+      data.data.forEach((item, index) => {
+        const details = JSON.parse(item.detail_info);
+        const li = document.createElement("li");
+
+        console.log(details);
+
+        li.innerHTML = ` 
+          <strong style="color: #333333;">${index + 1}.</strong>
+          <span style="color: #333333;"><strong>${details.FEName}</strong></span><br>
+          <span style="color: #4d9900;">Completed Today:</span> <span style="color: #6c757d;">${details.TCount}</span><br>
+          <span style="color: #FF8800;">Remaining Services:</span> <span style="color: #6c757d;">${details.TRemaining}</span><br>
+          <span style="color: #007BFF;">Dispatcher:</span> <span style="color: #6c757d;">${details.Dispatcher}</span><br>
+          <span style="color: #007BFF;">Area:</span> <span style="color: #6c757d;">${details.Area}</span>
+        `;
+
+        li.style.fontSize = "15px"; // Font size for list items
+        li.onclick = () => {
+          latestid = details.FEID;
+          latestfield_engineerName = details.FEName;
+          latestTitle = `ID: ${details.FEID} | ${details.FEName} | ${details.Dispatcher} (${details.Area}) | Today's Service Count: ${details.TCount}`;
+
+          // Fetch both current and previous location data
+          fetchfield_engineerLocation(details.FEID, "Current")
+            .then(currentLocationData => {
+              fetchfield_engineerLocation(details.FEID, "Previous")
+                .then(previousLocationData => {
+                  // Pass both current and previous location data along with field engineer activity
+                  fetchfield_engineerActivity(details.FEID, details.field_engineerName, latestTitle, currentLocationData, previousLocationData);
+                });
+            });
+        };
+
+        list.appendChild(li);
+      });
+    } else {
+      alert("Failed to load field engineer list.");
+    }
+  })
+  .catch(err => console.error("field_engineer list fetch error:", err));
+}
+
+async function fetchfield_engineerActivity(id, field_engineerName, title, currentLocationData, previousLocationData) {
+    const fieldEngineerElement = document.getElementById("field_engineerDetails");
+    const cardsContainer = document.getElementById("cards-container");
+
+    if (!fieldEngineerElement || !cardsContainer) {
+        console.error("Error: Required element(s) not found.");
+        return;
+    }
+
+    // 🔄 Clear all activity data if ID is 0 (e.g. on refresh)
+    if (id == 0) {
+        fieldEngineerElement.innerHTML = "";
+        cardsContainer.innerHTML = "";
+        return;
+    }
+
+    // Clear previous content
+    fieldEngineerElement.innerHTML = "";
+    cardsContainer.innerHTML = "";
+
+    try {      
+        // ----------------------------------------------
+        // Completed Service
+        // ----------------------------------------------
+        const dataCompleted = await ApiClient.viewAdvanceDetail(
+            "View",                             // action
+            "FSR-Field Engineer Activity List", // p_SearchBy
+            `${id}`                             // p_SearchValue
+        );
+
+        ///console.log("API Response[Service Completed]:", dataCompleted);
+        //console.log("Raw API Response[Service Completed]:", JSON.stringify(dataCompleted, null, 2));
+
+        const serviceCompleted = Array.isArray(dataCompleted) 
+            ? dataCompleted 
+            : Array.isArray(dataCompleted?.data) 
+                ? dataCompleted.data 
+                : [];
+        
+        // ----------------------------------------------
+        // Remaining Service
+        // ----------------------------------------------
+        const dataRemaining = await ApiClient.viewAdvanceDetail(
+            "View",                             // action
+            "FSR-Field Engineer Activity List-Remaining", // p_SearchBy
+            `${id}`                             // p_SearchValue
+        );
+
+        console.log("API Response[Service Remaining]:", dataRemaining);
+        console.log("Raw API Response[Service Remaining]:", JSON.stringify(dataRemaining, null, 2));
+
+        const serviceRemaining = Array.isArray(dataRemaining) 
+            ? dataRemaining 
+            : Array.isArray(dataRemaining?.data) 
+                ? dataRemaining.data 
+                : [];
+
+        console.log("serviceRemaining length:", serviceRemaining.length);
+
+        if (serviceCompleted.length > 0 || serviceRemaining.length > 0) {
+            // Assuming your backend returns { data: [...] }
+            renderCards(
+              serviceCompleted,      // completed activities
+              serviceRemaining,                   // remaining activities (for now empty array)
+                field_engineerName,
+                title,
+                currentLocationData,
+                previousLocationData
+            );
+        } else {
+            fieldEngineerElement.innerHTML = `<strong>${field_engineerName}</strong><br>No activity records.`;
+        }
+    } catch (err) {
+        console.error("Field engineer activity fetch error:", err);
+        fieldEngineerElement.innerHTML = `Error fetching data: ${err.message}`;
+    }
+}
+
+function fetchfield_engineerLocation(id, locType) {
+  const sSearchBy = `FSR-Field Engineer ${locType} Location`;
+  const sSearchValue = `${id}`;
+  const apiUrl = `api/api.php?api_key=${apikey}&bank=${loadBankCode()}&p_StatementType=View&p_SearchBy=${sSearchBy}&p_SearchValue=${sSearchValue}&action=ViewAdvanceDetail`;
+
+  console.log(`API URL(fetchfield_engineerLocation): ${apiUrl}`);
+
+  return fetch(apiUrl, {
+    method: "GET",
+    headers: {
+      "Authorization": "Basic " + btoa(username + ":" + password),
+      "Content-type": "application/json",
+    },
+    credentials: 'include',
+  })
+  .then(res => res.json())
+  .then(data => {
+    if (data.resp_code === "200") {
+      return data.data; // Return the location data as JSON
+    } else {
+      return []; // Return empty array if no location data
+    }
+  })
+  .catch(err => {
+    console.error(`Field engineer ${locType} location fetch error:`, err);
+    return []; // Return empty array on error
+  });
+}
+
+function renderCards(dataComplete, dataRemaining, field_engineerName = "Unknown Engineer", title, currentLocationData, previousLocationData) {
+  console.log("--renderCards--");
+
+  // normalize in case caller passed undefined or null
+  dataComplete = Array.isArray(dataComplete) ? dataComplete : [];
+  dataRemaining = Array.isArray(dataRemaining) ? dataRemaining : [];
+
+  const container = document.getElementById('cards-container');
+  container.innerHTML = ''; // Clear container before adding new content
+
+  // ======================
+  // Title/Header
+  // ======================
+  const header = document.createElement("div");
+  header.className = "field_engineer-title-header";
+  header.textContent = title;
+  header.style.color = "blue";
+  container.appendChild(header);
+
+  // ======================
+  // Location Cards
+  // ======================
+  createLocationCard(container, currentLocationData, "Current Location");
+  createLocationCard(container, previousLocationData, "Previous Location");
+
+  // ======================
+  // Tabs (Recent / Remaining)
+  // ======================
+  const tabContainer = document.createElement('div');
+  tabContainer.style.marginTop = "10px";
+
+  const tabButtons = document.createElement('div');
+  tabButtons.style.display = "flex";
+  tabButtons.style.gap = "10px";
+  tabButtons.style.marginBottom = "10px";
+
+  const recentTabBtn = document.createElement("button");
+  recentTabBtn.textContent = "Recent Service Activities";
+  recentTabBtn.style.padding = "5px 10px";
+  recentTabBtn.style.border = "1px solid #007bff";
+  recentTabBtn.style.backgroundColor = "#007bff";
+  recentTabBtn.style.color = "white";
+  recentTabBtn.style.cursor = "pointer";
+  recentTabBtn.style.borderRadius = "5px";
+
+  const remainingTabBtn = document.createElement("button");
+  remainingTabBtn.textContent = "Remaining Services";
+  remainingTabBtn.style.padding = "5px 10px";
+  remainingTabBtn.style.border = "1px solid #007bff";
+  remainingTabBtn.style.backgroundColor = "#f8f9fa";
+  remainingTabBtn.style.color = "#007bff";
+  remainingTabBtn.style.cursor = "pointer";
+  remainingTabBtn.style.borderRadius = "5px";
+
+  tabButtons.appendChild(recentTabBtn);
+  tabButtons.appendChild(remainingTabBtn);
+  tabContainer.appendChild(tabButtons);
+
+  // Content Areas
+  const recentContent = document.createElement('div');
+  const remainingContent = document.createElement('div');
+  remainingContent.style.display = "none"; // hidden by default
+
+  tabContainer.appendChild(recentContent);
+  tabContainer.appendChild(remainingContent);
+  container.appendChild(tabContainer);
+
+  // ======================
+  // Render Recent Activities
+  // ======================
+  const renderRecentActivities = () => {
+    recentContent.innerHTML = "";
+
+    const activityHeader = document.createElement('div');
+    activityHeader.textContent = `Recent Service Activities (${dataComplete.length})`;
+    activityHeader.style.fontSize = '16px';
+    activityHeader.style.fontWeight = 'bold';
+    activityHeader.style.marginTop = '5px';
+    activityHeader.style.backgroundColor = '#ccebff';
+    activityHeader.style.padding = '10px';
+    activityHeader.style.borderRadius = '5px';
+    recentContent.appendChild(activityHeader);
+
+    // ======================
+    // Your existing card loop (now appends to recentContent)
+    // ======================
+    dataComplete.forEach(item => {
+      const details = JSON.parse(item.detail_info);
+      const card = document.createElement('div');
+      card.classList.add('card');
+
+      // Card header with service info
+      const cardHeader = document.createElement('div');
+      cardHeader.classList.add('card-header');
+
+      const serviceInfo = document.createElement('table');
+      serviceInfo.style.width = "100%";
+      serviceInfo.style.borderCollapse = "collapse";
+      serviceInfo.style.fontSize = "12px";
+      serviceInfo.style.tableLayout = "fixed";
+
+      // First row
+      const row1 = document.createElement('tr');
+      const cell1 = document.createElement('td'); cell1.innerHTML = "<strong>Request ID</strong>";
+      const dataCell1 = document.createElement('td'); dataCell1.innerHTML = details.IRNo || "Not Available";
+      const cell2 = document.createElement('td'); cell2.innerHTML = "<strong>Merchant</strong>";
+      const dataCell2 = document.createElement('td'); dataCell2.innerHTML = details.MerchantName || "Not Available";
+      const cell3 = document.createElement('td'); cell3.innerHTML = "<strong>TID</strong>";
+      const dataCell3 = document.createElement('td'); dataCell3.innerHTML = details.TID || "Not Available";
+      [cell1, dataCell1, cell2, dataCell2, cell3, dataCell3].forEach(td => {
+        td.style.border = "1px solid #ddd";
+        td.style.padding = "8px";
+      });
+      row1.append(cell1, dataCell1, cell2, dataCell2, cell3, dataCell3);
+      serviceInfo.appendChild(row1);
+
+      // Second row
+      const row2 = document.createElement('tr');
+      const cell4 = document.createElement('td'); cell4.innerHTML = "<strong>Serviced Date/Time</strong>";
+      const dataCell4 = document.createElement('td'); dataCell4.innerHTML = details.ServicedDate || "Not Available";
+      const cell5 = document.createElement('td'); cell5.innerHTML = "<strong>Job Type</strong>";
+      const dataCell5 = document.createElement('td'); dataCell5.innerHTML = details.JobTypeDescription || "Not Available";
+      const cell6 = document.createElement('td'); cell6.innerHTML = "<strong>MID</strong>";
+      const dataCell6 = document.createElement('td'); dataCell6.innerHTML = details.MID || "Not Available";
+      [cell4, dataCell4, cell5, dataCell5, cell6, dataCell6].forEach(td => {
+        td.style.border = "1px solid #ddd";
+        td.style.padding = "8px";
+      });
+      row2.append(cell4, dataCell4, cell5, dataCell5, cell6, dataCell6);
+      serviceInfo.appendChild(row2);
+
+      // Location row
+      const locationRow = document.createElement('tr');
+      const locationCell = document.createElement('td');
+      locationCell.colSpan = 6;
+      locationCell.innerHTML = `<strong>Geo Location</strong> : ${(details.geoAddress || "Not Available").toUpperCase()}`;
+      locationCell.style.border = "1px solid #ddd";
+      locationCell.style.padding = "8px";
+      locationRow.appendChild(locationCell);
+      serviceInfo.appendChild(locationRow);
+
+      // Result row
+      const resultRow = document.createElement('tr');
+      const resultCell = document.createElement('td');
+      resultCell.colSpan = 6;
+      resultCell.innerHTML = `<strong>Result</strong> : ${(details.ActionMade || "Not Available").toUpperCase()}`;
+      resultCell.style.border = "1px solid #ddd";
+      resultCell.style.padding = "8px";
+      resultCell.style.color = details.ActionMade === "SUCCESS" ? "green" : "red";
+      resultRow.appendChild(resultCell);
+      serviceInfo.appendChild(resultRow);
+
+      cardHeader.appendChild(serviceInfo);
+
+      // View Map button
+      const viewMapButton = document.createElement('button');
+      viewMapButton.textContent = "View Map";
+      viewMapButton.style.cursor = 'pointer';
+      viewMapButton.style.marginRight = "10px";
+
+      // Toggle button
+      const toggleButton = document.createElement('span');
+      toggleButton.textContent = "+";
+      toggleButton.style.cursor = "pointer";
+
+      const buttonContainer = document.createElement('div');
+      buttonContainer.style.marginTop = "10px";
+      buttonContainer.append(viewMapButton, toggleButton);
+      cardHeader.appendChild(buttonContainer);
+
+      // Card body (details table)
+      const cardBody = document.createElement('div');
+      const detailsTable = document.createElement('table');
+      detailsTable.style.width = "100%";
+      detailsTable.style.borderCollapse = "collapse";
+      detailsTable.style.fontSize = '12px';
+      detailsTable.style.display = "none"; // hidden by default
+
+      const tableRows = [
+        ["Region", details.Region],
+        ["Province", details.Province],
+        ["Request Date", details.RequestDate],
+        ["Schedule Date", details.ScheduleDate],
+        ["SLA", details.SLA],
+        ["Network Days", details.NetworkDays],
+        ["Days Overdue", details.DaysOverDue],
+        ["Status", details.TATStatus],
+        ["Reason", details.Reason],
+        ["Geo Latitude", details.geoLatitude],
+        ["Geo Longitude", details.geoLongitude]
+      ];
+
+      tableRows.forEach(r => {
+        const tr = document.createElement('tr');
+        const td1 = document.createElement('td'); td1.textContent = r[0]; td1.style.fontWeight = "bold";
+        const td2 = document.createElement('td'); td2.textContent = r[1] || "N/A";
+        [td1, td2].forEach(td => {
+          td.style.padding = "5px";
+          td.style.borderBottom = "1px solid #ddd";
+        });
+        tr.append(td1, td2);
+        detailsTable.appendChild(tr);
+      });
+
+      cardBody.appendChild(detailsTable);
+      card.append(cardHeader, cardBody);
+      recentContent.appendChild(card);
+
+      // Toggle functionality
+      toggleButton.addEventListener("click", () => {
+        if (detailsTable.style.display === "none") {
+          detailsTable.style.display = "table";
+          toggleButton.textContent = "-";
+        } else {
+          detailsTable.style.display = "none";
+          toggleButton.textContent = "+";
+        }
+      });
+
+      // Map functionality
+      viewMapButton.addEventListener("click", () => {
+        const lat = parseFloat(details.geoLatitude);
+        const lng = parseFloat(details.geoLongitude);
+        if (!isNaN(lat) && !isNaN(lng)) {
+          ensureMapModal();
+          const modal = document.getElementById('map-modal');
+          const mapIframe = document.getElementById('map-iframe');
+          mapIframe.src = `https://www.google.com/maps?q=${lat},${lng}&hl=en&z=15&output=embed`;
+          modal.style.display = "flex";
+        } else {
+          alert("Invalid coordinates!");
+        }
+      });
+    });
+  };
+
+  // ======================
+  // Render Remaining Services
+  // ======================
+  const renderRemainingServices = () => {
+    remainingContent.innerHTML = "";
+
+    // Header
+    const remHeader = document.createElement('div');
+    remHeader.textContent = `Remaining Services (${dataRemaining.length})`;
+    remHeader.style.fontSize = '16px';
+    remHeader.style.fontWeight = 'bold';
+    remHeader.style.marginTop = '5px';
+    remHeader.style.backgroundColor = '#ccebff';
+    remHeader.style.padding = '10px';
+    remHeader.style.borderRadius = '5px';
+    remainingContent.appendChild(remHeader);
+
+    // Table setup
+    const table = document.createElement("table");
+    table.style.width = "100%";
+    table.style.borderCollapse = "collapse";
+    table.style.fontSize = "12px";
+
+    // Header row
+    const headerRow = document.createElement("tr");
+    [
+      "Line#", "Request ID", "Request Date", "Schedule Date", "Merchant", 
+      "TID", "MID", "Region", "Province", "Job Type", "SLA Status"
+    ].forEach(text => {
+      const th = document.createElement("th");
+      th.textContent = text;
+      th.style.border = "1px solid #ddd";
+      th.style.padding = "8px";
+      th.style.backgroundColor = "#f2f2f2";
+      th.style.textAlign = "left";
+      headerRow.appendChild(th);
+    });
+    table.appendChild(headerRow);
+
+    // Rows
+    dataRemaining.forEach((item, index) => {
+      const details = JSON.parse(item.detail_info);
+      const row = document.createElement("tr");
+
+      // Line#
+      const tdLine = document.createElement("td");
+      tdLine.textContent = index + 1;
+      tdLine.style.border = "1px solid #ddd";
+      tdLine.style.padding = "8px";
+      row.appendChild(tdLine);
+
+      // Other columns
+      const values = [
+        details.IRNo, details.RequestDate, details.ScheduleDate, details.MerchantName, 
+        details.TID, details.MID, details.Region, details.Province, 
+        details.JobTypeDescription, details.TATStatus
+      ];
+
+      values.forEach((val, i) => {
+        const td = document.createElement("td");
+        td.textContent = val || "N/A";
+        td.style.border = "1px solid #ddd";
+        td.style.padding = "8px";
+
+        // Apply color for SLA Status (last column)
+        if (i === values.length - 1) {
+          if (val === "WITHIN TAT") {
+            td.style.color = "green";
+            td.style.fontWeight = "bold";
+          } else if (val === "BEYOND TAT") {
+            td.style.color = "red";
+            td.style.fontWeight = "bold";
+          }
+        }
+
+        row.appendChild(td);
+      });
+
+      table.appendChild(row);
+    });
+
+    remainingContent.appendChild(table);
+  };
+
+  // ======================
+  // Tab Switching Logic
+  // ======================
+  recentTabBtn.addEventListener("click", () => {
+    recentContent.style.display = "block";
+    remainingContent.style.display = "none";
+    recentTabBtn.style.backgroundColor = "#007bff";
+    recentTabBtn.style.color = "white";
+    remainingTabBtn.style.backgroundColor = "#f8f9fa";
+    remainingTabBtn.style.color = "#007bff";
+  });
+
+  remainingTabBtn.addEventListener("click", () => {
+    remainingContent.style.display = "block";
+    recentContent.style.display = "none";
+    remainingTabBtn.style.backgroundColor = "#007bff";
+    remainingTabBtn.style.color = "white";
+    recentTabBtn.style.backgroundColor = "#f8f9fa";
+    recentTabBtn.style.color = "#007bff";
+    renderRemainingServices();
+  });
+
+  // ======================
+  // Initial Render
+  // ======================
+  renderRecentActivities();
+}
+
+function createLocationCard(container, locationData, title) {
+  // Header with title and toggle button
+  const header = document.createElement('div');
+  header.style.display = "flex";
+  header.style.alignItems = "center";
+  header.style.justifyContent = "space-between";
+  header.style.fontSize = "16px";
+  header.style.fontWeight = "bold";
+  header.style.marginTop = "5px";
+  header.style.backgroundColor = "#ccebff";
+  header.style.padding = "10px";
+  header.style.borderRadius = "5px";
+
+  const headerText = document.createElement("span");
+  headerText.textContent = title;
+
+  const toggleButton = document.createElement("span");
+  toggleButton.textContent = "+";
+  toggleButton.style.cursor = "pointer";
+  toggleButton.style.fontWeight = "bold";
+  toggleButton.style.marginLeft = "10px";
+
+  header.appendChild(headerText);
+  header.appendChild(toggleButton);
+  container.appendChild(header);
+
+  // Card container (hidden by default)
+  const card = document.createElement('div');
+  card.classList.add('location-card');
+  card.style.padding = "10px";
+  card.style.margin = "10px";
+  card.style.border = "1px solid #ccc";
+  card.style.borderRadius = "5px";
+  card.style.fontSize = "12px";
+  card.style.display = "none"; // hidden by default
+
+  // If locationData exists, show contents
+  if (locationData && locationData.length > 0) {
+    locationData.forEach(location => {
+      let locationDetails = {};
+      try {
+        locationDetails = JSON.parse(location.detail_info);
+      } catch (e) {
+        console.error("Error parsing detail_info:", e);
+      }
+
+      const locationInfo = document.createElement('p');
+      locationInfo.innerHTML = `
+        <strong>Serviced Date:</strong> ${locationDetails.ServicedDate || "-"} <br>
+        <strong>Serviced Time:</strong> ${locationDetails.ServicedTime || "-"} <br><br>
+        <strong>Latitude:</strong> ${locationDetails.geoLatitude || "-"} <br>
+        <strong>Longitude:</strong> ${locationDetails.geoLongitude || "-"} <br>
+        <strong>Location:</strong> ${locationDetails.Location || "-"} <br>
+        <strong>Address:</strong> ${locationDetails.geoAddress || "-"} <br>
+        <strong>Country:</strong> ${locationDetails.geoCountry || "-"} <br>
+      `;
+      card.appendChild(locationInfo);
+    });
+  } else {
+    const noLocationMessage = document.createElement('p');
+    noLocationMessage.textContent = `No ${title} data available`;
+    noLocationMessage.style.color = "#6c757d";
+    card.appendChild(noLocationMessage);
+  }
+
+  container.appendChild(card);
+
+  // Toggle function
+  toggleButton.addEventListener("click", () => {
+    if (card.style.display === "none") {
+      card.style.display = "block";
+      toggleButton.textContent = "-";
+    } else {
+      card.style.display = "none";
+      toggleButton.textContent = "+";
+    }
+  });
+}
+
+// for map
+function initMap() {
+  // Default coordinates (can be overridden when the modal is opened)
+  const defaultCoords = { lat: 37.7749, lng: -122.4194 }; // Example coordinates (San Francisco)
+  
+  // Initialize the map
+  map = L.map('map').setView([defaultCoords.lat, defaultCoords.lng], 10);
+
+  // Set the OpenStreetMap tile layer
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  }).addTo(map);
+
+  // Add a marker at the default location
+  marker = L.marker([defaultCoords.lat, defaultCoords.lng]).addTo(map);
+}
+
+// Function to Update Map with New Coordinates
+function updateMap(lat, lng) {
+  // Set new coordinates
+  map.setView([lat, lng], 10);
+
+  // Update marker position
+  marker.setLatLng([lat, lng]);
+}
+
+
+/*
+  setInterval(() => {
+    if (latestid && latestfield_engineerName && latestTitle) {
+      fetchfield_engineerActivity(latestid, latestfield_engineerName,latestTitle);
+    }
+  }, 10000); // 10000ms (10s) interval
+*/
+</script>
+
+
+<script>
+  function loadBankCode()
+  {
+    console.log("--loadBankCode--");
+    const selectedCode = localStorage.getItem('selectedBankCode');
+    console.log("selectedCode="+selectedCode);
+    return selectedCode;
+  }
+</script>
+
+<script>
+  function loadBankInfo()
+  {
+    console.log("--loadBankInfo--");
+    console.log("localStorage.getItem('selectedBank)="+localStorage.getItem('selectedBank'));
+    console.log("localStorage.getItem('selectedBankCode)="+localStorage.getItem('selectedBankCode'));
+  }
+</script>
+
+<script>
+  function ensureMapModal() {
+  let modal = document.getElementById("map-modal");
+  if (!modal) {
+    modal = document.createElement("div");
+    modal.id = "map-modal";
+    modal.style.cssText = `
+      display:none;position:fixed;top:0;left:0;width:100%;height:100%;
+      background:rgba(0,0,0,0.7);justify-content:center;align-items:center;z-index:9999;
+    `;
+
+    const wrapper = document.createElement("div");
+    wrapper.style.cssText = "position:relative;width:80%;height:80%;";
+
+    const closeBtn = document.createElement("button");
+    closeBtn.textContent = "×";
+    closeBtn.style.cssText = "position:absolute;top:10px;right:10px;z-index:1000;font-size:20px;background:#fff;border:none;border-radius:5px;cursor:pointer;";
+    closeBtn.onclick = () => (modal.style.display = "none");
+
+    const iframe = document.createElement("iframe");
+    iframe.id = "map-iframe";
+    iframe.style.cssText = "width:100%;height:100%;border:none;border-radius:8px;";
+
+    wrapper.appendChild(closeBtn);
+    wrapper.appendChild(iframe);
+    modal.appendChild(wrapper);
+    document.body.appendChild(modal);
+  }
+}
+
+</script>
+
+<div id="map-modal" style="
+  display:none;
+  position:fixed;
+  top:0;
+  left:0;
+  width:100%;
+  height:100%;
+  background:rgba(0,0,0,0.7);
+  justify-content:center;
+  align-items:center;
+  z-index:9999;
+">
+  <div style="position:relative; width:80%; height:80%;">
+    <button onclick="document.getElementById('map-modal').style.display='none'"
+      style="position:absolute;top:10px;right:10px;z-index:1000;font-size:20px;background:#fff;border:none;border-radius:5px;cursor:pointer;">
+      ×
+    </button>
+    <iframe id="map-iframe" style="width:100%;height:100%;border:none;border-radius:8px;"></iframe>
+  </div>
+</div>
+
+</body>
+</html>

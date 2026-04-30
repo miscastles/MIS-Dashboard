@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Service Details</title>
+
+  <script src="scripts/apiClient.js"></script>
+  <style>
+
+      /* =========================
+         GLOBAL
+      ========================= */
+      body {
+          font-family: Arial, sans-serif;
+          background: #f8f9fa;
+          margin: 0;
+          padding: 20px;
+      }
+  
+      h1 {
+          text-align: center;
+          color: #333;
+      }
+  
+      /* =========================
+         TABLE
+      ========================= */
+      .table-container {
+          overflow-x: auto;
+      }
+  
+      table {
+          width: 100%;
+          border-collapse: collapse;
+          background: #fff;
+          box-shadow: 0 0 8px rgba(0,0,0,0.1);
+          border-radius: 8px;
+          overflow: hidden;
+          font-size: 13px;
+      }
+  
+      th, td {
+          padding: 8px 10px;
+          text-align: left;
+          white-space: nowrap;
+      }
+  
+      th {
+          background: #007bff;
+          color: #fff;
+          font-size: 13px;
+      }
+  
+      tr:nth-child(even) {
+          background: #f2f2f2;
+      }
+  
+      tr:hover {
+          background: #eaf2ff;
+      }
+  
+      /* Narrow Contact Person column */
+      th:nth-child(6),
+      td:nth-child(6) {
+          width: 300px;
+          max-width: 300px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+      }
+
+      th:nth-child(10),
+      td:nth-child(10) {
+          width: 200px;
+          max-width: 200px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+      }
+
+      th:nth-child(9),
+      td:nth-child(9) {
+          width: 200px;
+          max-width: 200px;
+          overflow: hidden;
+          
+      }
+
+      th:nth-child(10),
+      td:nth-child(10) {
+          width: 200px;
+          max-width: 200px;
+          overflow: hidden;
+          
+      }
+
+      th:nth-child(23),
+      td:nth-child(23) {
+          width: 600px;
+          max-width: 600px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+      }
+  
+      /* =========================
+         FILTER BAR
+      ========================= */
+      .highlight-row {
+          background: #ffffff;
+          border-radius: 10px;
+          padding: 14px 16px;
+          box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+          margin-bottom: 12px;
+      }
+  
+      /* Single horizontal row */
+      .filter-row {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          flex-wrap: nowrap;
+          overflow-x: auto;
+          margin-bottom: 5px
+      }
+  
+      /* Label + control */
+      .filter-group {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          white-space: nowrap;
+      }
+  
+      .filter-group label {
+          font-size: 14px;
+          font-weight: 600;
+          color: #333;
+      }
+  
+      /* Select & input */
+      .filter-group select,
+      .filter-group input {
+          height: 36px;            /* unified height */
+          min-width: 220px;        /* same for all */
+          font-size: 14px;         /* consistent font */
+          border-radius: 6px;
+          padding: 4px 10px;
+          border: 1px solid #ced4da;
+      }
+  
+      .filter-group select:focus,
+      .filter-group input:focus {
+          outline: none;
+          border-color: #007bff;
+          box-shadow: 0 0 0 0.15rem rgba(0, 123, 255, 0.25);
+      }
+  
+      /* =========================
+         SEARCH INPUT
+      ========================= */
+      .search-container {
+          position: relative;
+          display: flex;
+          align-items: center;
+      }
+  
+      .search-input {
+          height: 30px;            /* match combobox */
+          min-width: 220px;        /* match combobox */
+          width: auto;             /* flexible width */
+          font-size: 14px;         /* requested text size */
+          padding-right: 100px;     /* space for clear icon */
+          text-transform: uppercase;
+      }
+  
+      /* Clear icon */
+      .clear-icon {
+          position: absolute;
+          right: 10px;
+          top: 50%;
+          transform: translateY(-50%);
+          font-size: 20px;
+          cursor: pointer;
+          color: gray;
+          display: none;
+      }
+  
+      .clear-icon:hover {
+          color: #000;
+      }
+  
+      /* =========================
+         BUTTONS
+      ========================= */
+      .filter-buttons {
+          display: flex;
+          gap: 10px;
+          justify-content: flex-start;
+          margin-top: 10px;
+          padding-left: 5px;  /* cleaner than margin-left */
+      }
+
+      .filter-buttons .btn {
+          height: 36px;            /* match inputs */
+          min-width: 110px;
+          padding: 0 15px;
+          font-size: 14px;
+          font-weight: 600;
+          border-radius: 6px;
+          border: 1px solid transparent;
+          color: #fff;
+          cursor: pointer;
+          flex-shrink: 0;
+          transition: all 0.2s ease;
+      }
+  
+      /* Button colors */
+      .btn-search {
+          background-color: #28a745;
+          border-color: #28a745;
+      }
+  
+      .btn-search:hover {
+          background-color: #218838;
+      }
+  
+      .btn-reset {
+          background-color: #dc3545;
+          border-color: #dc3545;
+      }
+  
+      .btn-reset:hover {
+          background-color: #c82333;
+      }
+  
+      .btn-export {
+          background-color: #007bff;
+          border-color: #007bff;
+      }
+  
+      .btn-export:hover {
+          background-color: #0069d9;
+      }
+  
+      /* Button press effect */
+      .filter-buttons .btn:active {
+          transform: translateY(1px);
+      }
+
+     .filter-row.date-filter-row {
+        display: flex;
+        gap: 20px;
+        flex-wrap: wrap;
+        margin-bottom: 5px;
+        font-family: Arial, sans-serif; /* clean font */
+    }
+
+    /* Each date filter container */
+    .date-filter {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        background-color: #f8f9fa;       /* soft light background */
+        padding: 6px 10px;
+        border-radius: 6px;               /* rounded corners */
+        border: 1px solid #ced4da;        /* subtle border */
+        box-shadow: 0 1px 3px rgba(0,0,0,0.05); /* subtle shadow */
+    }
+
+    /* Main label styling */
+    .date-filter > label {
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+        margin-bottom: 0;
+        color: #495057; /* dark gray text for readability */
+    }
+
+    /* Date inputs */
+    .date-filter input[type="date"] {
+        height: 32px;
+        padding: 2px 8px;
+        font-size: 12px;
+        border: 1px solid #ced4da;
+        border-radius: 4px;
+        background-color: #ffffff;
+        transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    /* Hover / Focus effect for date inputs */
+    .date-filter input[type="date"]:focus {
+        border-color: #80bdff;
+        box-shadow: 0 0 0 2px rgba(0,123,255,0.25);
+        outline: none;
+    }
+
+    /* Separator */
+    .date-separator {
+        font-size: 12px;
+        opacity: 0.7;
+        margin: 0 2px;
+    }
+
+    /* Checkbox + label styling */
+    .checkbox-label {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 12px;
+        cursor: pointer;
+        color: #495057;
+    }
+
+    /* Checkbox size */
+    .checkbox-label input[type="checkbox"] {
+        transform: scale(1);
+        margin: 0;
+    }
+
+    /* Subtle hover effect for the whole filter box */
+    .date-filter:hover {
+        border-color: #80bdff;
+        box-shadow: 0 2px 6px rgba(0,123,255,0.15);
+    }
+
+  </style>
+  
+      
+</head>
+<body onload="
+              //fetchServiceType();
+              fetchFieldEngineer();
+              fetchDispatcher();
+              loadServiceDetails();">
+
+    
+    
+<div class="highlight-row">
+
+    <h4 class="h4 mb-2 text-black fw-bold">HELPDESK ACTIVITY</h4>
+
+    <!-- DATE FILTERS ROW -->
+    <div class="filter-row date-filter-row">
+
+        <!-- Ticket Date Filter -->
+        <div class="date-filter">
+            <label>Ticket Date</label>
+    
+            <input type="date" id="ticketDateFrom"
+                   class="form-control form-control-sm"
+                   disabled>
+    
+            <span class="date-separator">to</span>
+    
+            <input type="date" id="ticketDateTo"
+                   class="form-control form-control-sm"
+                   disabled>
+    
+            <label class="checkbox-label">
+                <input type="checkbox" id="chkTicketDate"
+                       onchange="toggleDateRange('ticket')">
+                Enable
+            </label>
+        </div>
+    
+        <!-- Request Date Filter -->
+        <div class="date-filter">
+            <label>Request Date</label>
+    
+            <input type="date" id="requestDateFrom"
+                   class="form-control form-control-sm"
+                   disabled>
+    
+            <span class="date-separator">to</span>
+    
+            <input type="date" id="requestDateTo"
+                   class="form-control form-control-sm"
+                   disabled>
+    
+            <label class="checkbox-label">
+                <input type="checkbox" id="chkRequestDate"
+                       onchange="toggleDateRange('request')">
+                Enable
+            </label>
+        </div>
+    
+    </div>
+        
+    
+    <!-- FILTERS ROW -->
+    <div class="filter-row">
+
+        <div class="filter-group">
+            <label>Service Type:</label>
+            <select id="servicetypeFilter" class="form-select form-select-sm">
+                <option value="">[NOT SPECIFIED]</option>
+                <option value="6">SERVICING</option>
+                <option value="3">REPROGRAMMING</option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label>Ticket Status:</label>
+            <select id="statusFilter" class="form-select form-select-sm">
+                <option value="">[NOT SPECIFIED]</option>
+                <option value="PENDING">PENDING</option>
+                <option value="NEGATIVE">NEGATIVE</option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label>Service Status:</label>
+            <select id="statusServiceFilter" class="form-select form-select-sm">
+                <option value="">[NOT SPECIFIED]</option>
+                <option value="PENDING">ALLOCATED</option>
+                <option value="PROCESSING">DISPATCH</option>
+                <option value="COMPLETED">COMPLETED</option>
+            </select>
+        </div>
+
+    </div>
+
+    <div class="filter-row">
+        <div class="filter-group">
+            <label>Helpdesk:</label>
+            <select id="engineerFilter" class="form-select form-select-sm">
+                <option value="">[NOT SPECIFIED]</option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label>Team Lead:</label>
+            <select id="dispatcherFilter" class="form-select form-select-sm">
+                <option value="">[NOT SPECIFIED]</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="filter-row">
+        <div class="filter-group position-relative">
+            <label>Search:</label>
+            <input type="text" id="searchBox" class="form-control form-control-sm"
+                   placeholder="Enter keyword">
+            <i class="bi bi-x-circle-fill clear-icon" id="clearIcon"
+               onclick="clearSearch()"></i>
+        </div>
+    </div>
+
+    <!-- BUTTONS ROW (BELOW FILTERS) -->
+    <div class="filter-buttons mt-3">
+        <button class="btn btn-search" onclick="searchServiceService()">Search</button>
+        <button class="btn btn-reset" onclick="resetFilterOption()">Reset</button>
+        <button class="btn btn-export" onclick="exportToExcel('servicedetail')">Export</button>
+    </div>
+
+</div>
+
+    
+
+  <div class="table-container">
+    <table id="serviceTable">
+      <thead>
+        <tr>
+          <th>Line#</th>          
+          <th>TICKET STATUS</th>
+          <th>SERVICE STATUS</th>   
+          <th>SERVICE RESULT</th>    
+          <th>SERVICE TYPE</th>  
+          <th>MERCHANT NAME</th>    
+          <th>TID</th>
+          <th>MID</th>
+          <th>CONTACT PERSON</th>
+          <th>REPRESENTATIVE</th>
+          <th>REQUESTED BY</th>
+          <th>REQUEST ID</th>
+          <th>REQUEST DATE(M)</th>
+          <th>SCHEDULE DATE(V)</th>
+          <th>CREATED DATE(V)</th>
+          <th>TICKET ASSISTED(V)</th>
+          <th>REASON(M)</th> 
+          <th>HELPDESK</th>
+          <th>TEAM LEAD</th>
+          <th>FIELD ENGINEER</th>
+          <th>DISPATCHER</th>          
+          <th>(C)TERMINAL</th>
+          <th>(C)SIM</th>
+          <th>(C)PROBLEM REPORTED</th>   
+          <th>SERVICE NO.</th>
+          <th>ASSIST NO.</th>
+          <th>PROBLEM NO.</th>            
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+<script>
+    async function loadServiceDetails() {
+        const servicetypeFilter = document.getElementById("servicetypeFilter");
+        const statusFilter = document.getElementById("statusFilter");
+        const statusServiceFilter = document.getElementById("statusServiceFilter");      
+        const engineerFilter = document.getElementById("engineerFilter");
+        const dispatcherFilter = document.getElementById("dispatcherFilter");
+        const searchBox = document.getElementById("searchBox");
+
+        // Collect values and join with '|'
+        const searchValue = [
+        servicetypeFilter.value.trim(),
+        statusFilter.value.trim() || "0", // default to "0" if blank
+        statusServiceFilter.value.trim() || "0", // default to "0" if blank
+        engineerFilter.value.trim(),
+        dispatcherFilter.value.trim(),
+        searchBox.value.trim()
+    ].join("|");
+
+        console.log("Helpdesk->searchValue="+searchValue);
+
+        try {
+            const dataService = await ApiClient.viewAdvanceDetail(
+                "View",
+                "Helpdesk-Callout For Dispatch",
+                searchValue
+            );
+
+            console.log("API Response:", dataService);
+            renderService(dataService);
+        } catch (err) {
+            console.error("Error loading service details:", err);
+        }
+    }
+
+    function renderService(dataService) {
+      const tbody = document.querySelector("#serviceTable tbody");
+      tbody.innerHTML = "";
+
+      dataService.forEach((item, index) => {
+        try {
+          const details = JSON.parse(item.detail_info);
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${index + 1}</td>            
+            <td>${details.TicketStatus || ""}</td>
+            <td>${details.ServiceStatus || ""}</td>
+            <td>${details.ActionMade || ""}</td>    
+            <td>${details.ServiceJobTypeDescription || ""}</td>
+            <td>${details.MerchantName || ""}</td>
+            <td>${details.TID || ""}</td>
+            <td>${details.MID || ""}</td>
+            <td title="${details.ContactPerson || ""}">${details.ContactPerson || ""}</td>
+            <td>${details.Representative || ""}</td>
+            <td>${details.RequestedBy || ""}</td>
+            <td>${details.IRNo || ""}</td>
+            <td>${details.ReqInstallationDate || ""}</td>
+            <td>${details.ServiceReqDate || ""}</td>
+            <td>${details.TicketDate || ""}</td>
+            <td>${details.TimeAssistAt || ""}</td>
+            <td>${details.Reason || ""}</td>
+            <td>${details.HelpDesk || ""}</td>
+            <td>${details.TeamLead || ""}</td>
+            <td>${details.FEName || ""}</td>
+            <td>${details.Dispatcher || ""}</td>            
+            <td>${details.TerminalSN || ""}</td>
+            <td>${details.SIMSN || ""}</td>
+            <td>${details.ProblemReported || ""}</td>      
+            <td>${details.ServiceNo || ""}</td>
+            <td>${details.AssistNo || ""}</td>
+            <td>${details.ProblemNo || ""}</td>                  
+          `;
+          tbody.appendChild(tr);
+        } catch (err) {
+          console.warn("Invalid JSON in detail_info:", item.detail_info);
+        }
+      });
+    }
+
+    function clearSearch() {
+      let searchBox = document.getElementById("searchBox");
+      searchBox.value = ""; // Clear input field
+      document.getElementById("clearIcon").style.display = "none"; // Hide clear icon
+      loadServiceDetails();
+    }
+
+    function toggleClearIcon() {
+        let searchBox = document.getElementById("searchBox");
+        let clearIcon = document.getElementById("clearIcon");
+        clearIcon.style.display = searchBox.value.length > 0 ? "block" : "none"; // Show only when input has text
+    }
+
+    function handleEnter(event) {
+        if (event.key === "Enter") {
+          loadServiceDetails(); // Call function when Enter is pressed
+        }
+    }
+
+    async function fetchServiceType() {
+        try {
+            const data = await ApiClient.viewAdvanceDetail("View", "Service Type List", "");
+            console.log("fetchServiceType got data:", data);
+            renderServiceType(data);
+        } catch (error) {
+            console.error("Error during fetch:", error);
+            alert("Failed to fetch service types.");
+        }
+    }
+  
+    function renderServiceType(data) {
+        const select = document.getElementById("servicetypeFilter");
+  
+        // clear existing except default
+        select.innerHTML = "";
+        const defaultOption = document.createElement("option");
+        defaultOption.value = "0";
+        defaultOption.textContent = "[NOT SPECIFIED]";
+        select.appendChild(defaultOption);
+  
+        if (!data || !Array.isArray(data)) {
+            console.warn("No data for Service Types");
+            return;
+        }
+  
+        data.forEach(item => {
+            try {
+                const detail = JSON.parse(item.detail_info);
+  
+                const option = document.createElement("option");
+                option.value = detail.JobType;  // ID
+                option.textContent = detail.ServiceJobTypeDescription; // Display
+  
+                select.appendChild(option);
+            } catch (err) {
+                console.error("Failed to parse detail_info:", item.detail_info, err);
+            }
+        });
+  
+        console.log("Service types rendered.");
+    }
+  
+    async function fetchFieldEngineer() {
+        try {
+            const data = await ApiClient.viewAdvanceDetail("View", "Particular By Position Type List", "3");
+            console.log("fetchFieldEngineer got data:", data);
+            renderFieldEngineer(data);
+        } catch (error) {
+            console.error("Error during fetch:", error);
+            alert("Failed to fetch field engineer.");
+        }
+    }
+  
+    function renderFieldEngineer(data) {
+        const select = document.getElementById("engineerFilter");
+  
+        // clear existing except default
+        select.innerHTML = "";
+        const defaultOption = document.createElement("option");
+        defaultOption.value = "0";
+        defaultOption.textContent = "[NOT SPECIFIED]";
+        select.appendChild(defaultOption);
+  
+        if (!data || !Array.isArray(data)) {
+            console.warn("No data for Field Engineer");
+            return;
+        }
+  
+        data.forEach(item => {
+            try {
+                const detail = JSON.parse(item.detail_info);
+  
+                const option = document.createElement("option");
+                option.value = detail.ParticularID;  // ID
+                option.textContent = detail.FullName; // Display
+  
+                select.appendChild(option);
+            } catch (err) {
+                console.error("Failed to parse detail_info:", item.detail_info, err);
+            }
+        });
+  
+        console.log("Field Engineer rendered.");
+    }
+  
+    async function fetchDispatcher() {
+        try {
+            const data = await ApiClient.viewAdvanceDetail("View", "Particular By Position Type List", "2");
+            console.log("fetchDispatcher got data:", data);
+            renderDispatcher(data);
+        } catch (error) {
+            console.error("Error during fetch:", error);
+            alert("Failed to fetch dispatcer.");
+        }
+    }
+  
+    function renderDispatcher(data) {
+        const select = document.getElementById("dispatcherFilter");
+  
+        // clear existing except default
+        select.innerHTML = "";
+        const defaultOption = document.createElement("option");
+        defaultOption.value = "0";
+        defaultOption.textContent = "[NOT SPECIFIED]";
+        select.appendChild(defaultOption);
+  
+        if (!data || !Array.isArray(data)) {
+            console.warn("No data for Dispatcher");
+            return;
+        }
+  
+        data.forEach(item => {
+            try {
+                const detail = JSON.parse(item.detail_info);
+  
+                const option = document.createElement("option");
+                option.value = detail.ParticularID;  // ID
+                option.textContent = detail.FullName; // Display
+  
+                select.appendChild(option);
+            } catch (err) {
+                console.error("Failed to parse detail_info:", item.detail_info, err);
+            }
+        });
+  
+        console.log("Dispatcher rendered.");
+    }
+  
+    function resetFilterOption() {
+      console.log('Resetting filter option...');
+    
+      const servicetypeFilter = document.getElementById("servicetypeFilter");
+      const statusFilter = document.getElementById("statusFilter");
+      const statusServiceFilter = document.getElementById("statusServiceFilter");      
+      const engineerFilter = document.getElementById("engineerFilter");
+      const dispatcherFilter = document.getElementById("dispatcherFilter");
+    
+      const searchBox = document.getElementById("searchBox");
+      const clearIcon = document.getElementById("clearIcon");
+      
+      servicetypeFilter.selectedIndex = 0;
+      statusFilter.selectedIndex = 0;
+      statusServiceFilter.selectedIndex = 0;      
+      engineerFilter.selectedIndex = 0;
+      dispatcherFilter.selectedIndex = 0; 
+    
+      searchBox.value = "";
+      if (clearIcon) clearIcon.style.display = "none";
+    
+    }
+
+    function exportToExcel(pElementID) {
+      console.log('Export service detail...');
+    
+        const excludedHeaders = ["View Details", "Request ID", "SVC#/IRID#", "IRID#"];
+        const table = document.getElementById(pElementID);
+        const clonedTable = table.cloneNode(true);
+    
+        // Get header row
+        const headerRow = clonedTable.rows[0];
+        const excludeIndexes = [];
+    
+        // Determine excluded column indexes
+        for (let i = 0; i < headerRow.cells.length; i++) {
+            const headerText = headerRow.cells[i].textContent.replace(/\s+/g, " ").trim().toLowerCase();
+            if (excludedHeaders.map(h => h.toLowerCase()).includes(headerText)) {
+                excludeIndexes.push(i);
+            }
+        }
+    
+        // Remove excluded columns
+        for (let row of clonedTable.rows) {
+            for (let i = excludeIndexes.length - 1; i >= 0; i--) {
+                if (row.cells[excludeIndexes[i]]) {
+                    row.deleteCell(excludeIndexes[i]);
+                }
+            }
+        }
+    
+        // Remove empty rows
+        for (let i = clonedTable.rows.length - 1; i >= 1; i--) {
+            const row = clonedTable.rows[i];
+            const isEmpty = [...row.cells].every(cell => !cell.textContent.trim());
+            if (isEmpty) clonedTable.deleteRow(i);
+        }
+    
+        // Convert to sheet
+        const ws = XLSX.utils.table_to_sheet(clonedTable, { raw: false, origin: "A1" });
+    
+        // Define styles
+        const textStyle = {
+            alignment: { horizontal: "left", vertical: "center" },
+            font: { name: "Courier New", sz: 12 },
+            numberFormat: "@"
+        };
+    
+        const dateStyle = {
+            alignment: { horizontal: "center", vertical: "center" },
+            font: { name: "Courier New", sz: 12 },
+            numberFormat: "yyyy-mm-dd"
+        };
+    
+        const headerStyle = {
+            alignment: { horizontal: "center", vertical: "center" },
+            font: { name: "Courier New", sz: 12, bold: true },
+            fill: { fgColor: { rgb: "D9D9D9" } },
+            border: {
+                top: { style: "thin", color: { rgb: "000000" } },
+                bottom: { style: "thin", color: { rgb: "000000" } },
+                left: { style: "thin", color: { rgb: "000000" } },
+                right: { style: "thin", color: { rgb: "000000" } }
+            }
+        };
+    
+        const range = XLSX.utils.decode_range(ws['!ref']);
+        const wscols = [];
+    
+        for (let C = range.s.c; C <= range.e.c; ++C) {
+            let maxLength = 10;
+            const headerText = headerRow.cells[C]?.textContent.trim().toUpperCase() || "";
+    
+            // Include header length
+            if (headerRow.cells[C]) {
+                const headerText = headerRow.cells[C].textContent.trim();
+                maxLength = headerText.length;
+            }
+            
+            for (let R = range.s.r; R <= range.e.r; ++R) {
+                const cell_address = XLSX.utils.encode_cell({ c: C, r: R });
+                const cell = ws[cell_address];
+                if (!cell) continue;
+    
+                const cellValue = cell.v?.toString() ?? "";
+                maxLength = Math.max(maxLength, cellValue.length);
+    
+                if (R === 0) {
+                    cell.s = headerStyle;
+                    continue;
+                }
+    
+                // Detect and fix DATE columns
+                if (/DATE/.test(headerText)) {
+                    let date;
+                    if (!isNaN(Number(cell.v))) {
+                        date = new Date((Number(cell.v) - 25569) * 86400 * 1000);
+                    } else {
+                        const tryDate = new Date(cell.v);
+                        if (!isNaN(tryDate)) date = tryDate;
+                    }
+    
+                    if (date instanceof Date && !isNaN(date)) {
+                        const yyyy = date.getFullYear();
+                        const mm = String(date.getMonth() + 1).padStart(2, '0');
+                        const dd = String(date.getDate()).padStart(2, '0');
+                        cell.t = 's';
+                        cell.v = `${mm}-${dd}-${yyyy}`;
+                        cell.s = dateStyle;
+                        continue;
+                    }
+                }
+    
+                // Default style
+                cell.t = 's';
+                cell.v = cellValue;
+                cell.s = textStyle;
+            }
+    
+            wscols.push({ width: maxLength + 2 });
+        }
+    
+        ws['!cols'] = wscols;
+    
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Sheet1");
+        XLSX.writeFile(wb, "ExportedData.xlsx");
+    }
+
+function searchServiceService() {
+  console.log('Searching service detail...');
+
+  loadServiceDetails();
+
+}
+
+function toggleDateRange(type) {
+    const isChecked = document.getElementById(
+        type === 'ticket' ? 'chkTicketDate' : 'chkRequestDate'
+    ).checked;
+
+    document.getElementById(type + 'DateFrom').disabled = !isChecked;
+    document.getElementById(type + 'DateTo').disabled = !isChecked;
+
+    if (!isChecked) {
+        document.getElementById(type + 'DateFrom').value = '';
+        document.getElementById(type + 'DateTo').value = '';
+    }
+}
+
+// run it after page load
+//document.addEventListener("DOMContentLoaded", fetchServiceType);  
+document.addEventListener("DOMContentLoaded", fetchFieldEngineer);
+document.addEventListener("DOMContentLoaded", fetchDispatcher);
+
+</script>
+
+</body>
+</html>

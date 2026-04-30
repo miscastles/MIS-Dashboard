@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Castles - MIS System</title>
+  
+     <!-- Material Icons -->
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+
+    <script src="../miscastlestech/scripts/apiClient.js"></script>
+    <script src="../miscastlestech/js/datetimeHelper.js"></script>
+    <script src="../miscastlestech/js/utils.js"></script>
+
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: Arial, sans-serif;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        border-radius: 5px;
+      }
+
+      header {
+        background: linear-gradient(to right, #0033cc 0%, #6699ff 100%);
+        text-align: center;
+        width: 100%;
+        height: 9%;
+        display: flex; /* Enables flexible positioning */
+        justify-content: flex-start; /* Aligns content to the left */
+        padding: 10px 20px; /* Adds spacing inside the header */
+        justify-content: space-between; /* Left for logo, right for date-time */
+      }
+
+      .system-title-container {
+          display: flex;
+          flex-direction: column;  /* stack title and version vertically */
+          align-items: center;     /* center horizontally */
+          justify-content: center; /* center vertically (if container has height) */
+          text-align: center;      /* center text */
+      }
+
+      .system-title {
+          font-size: 26px;
+          font-weight: 600;
+          color: #ffffff;           /* white for dark header */
+      }
+
+      .system-version {
+          font-size: 14px;          /* smaller font */
+          font-style: italic;       /* italics */
+          font-weight: 400;         /* normal weight */
+          margin-top: 2px;          /* small space below title */
+          color: #ccffff;           /* light gray for subtle contrast */
+      }
+
+      nav {
+        min-width: max-content;
+        background: linear-gradient(to bottom, #0033cc 0%, #6699ff 100%);
+        padding: 20px;
+        width: 200px;
+        transition: width 0.3s ease;
+      }
+
+      footer {
+        display: flex;
+        justify-content: space-between; /* Space between text and logo */
+        align-items: center;
+        position: relative;
+        padding: 10px;
+        background: linear-gradient(to right, #0033cc 0%, #6699ff 100%);
+        color: gainsboro; /* Changes text color to gray */
+        text-align: left;
+        height: 60px;
+      }
+
+      /* Separate divs for menu title and content */
+      #selected-menu-title {
+        height: 30px; /* Adjust as needed */
+        display: flex;
+        justify-content: right; /* Centers text horizontally */
+        align-items: center; /* Centers text vertically */
+        text-align: right; /* Ensures text is centered */
+        padding: 10px;
+        font-size: 18px; /* Adjust text size */
+        font-weight: bold;
+        color: #ffff00; /* Adjust color as needed */
+        background: linear-gradient(to right, #0033cc 0%, #6699ff 100%);
+        /* Optional: Add a separator
+            border-bottom: 1px dashed #ddd;
+            */
+        text-decoration: underline; /* Adds underline to the text */
+      }
+
+      .header-left {
+        display: flex;
+        align-items: center;
+      }
+      .header-right {
+        display: flex;
+        flex-direction: column; /* Stack date above time */
+        align-items: flex-end; /* Align to right */
+        font-size: 16px;
+        font-weight: bold;
+        color: #fff;
+        text-align: right;
+      }
+      #current-date {
+        font-size: 18px;
+        color: #fff; /* Slightly dim the time */
+        font-weight: bold;
+        font-style: normal; /* Added italics */
+      }
+      #current-time {
+        font-size: 18px;
+        color: #fff; /* Slightly dim the time */
+        font-weight: bold;
+        font-style: normal; /* Added italics */
+      }
+      #current-user {
+        font-size: 18px;
+        color: #fff; /* Slightly dim the time */
+        font-weight: bold;
+        font-style: normal; /* Added italics */
+      }
+      #refresh-counter {
+        font-size: 10px;
+        color: #ffff00; /* Slightly dim the time */
+        font-weight: normal;
+        font-style: italic; /* Added italics */
+        padding-top: 5px;
+      }
+      
+      .container {
+        display: flex;
+        height: calc(100vh - 60px); /* full minus header/footer */
+      }
+
+      nav.collapsed {
+        width: 80px;
+        min-width: 80px;
+      }
+      nav ul {
+        list-style: none;
+        padding: 0;
+      }
+      nav ul li {
+        margin: 10px 0;
+        white-space: nowrap;
+        position: relative;
+      }
+      nav ul li a {
+        text-decoration: none;
+        color: #333;
+        display: flex;
+        align-items: center;
+        padding: 5px;
+        border-radius: 5px;
+        cursor: pointer;
+        flex-grow: 1;
+        font-size: 24px;
+        font-family: "Century Gothic", Arial, sans-serif;
+        overflow: hidden; /* Prevents text from overflowing */
+        transition: padding 0.3s ease;
+      }
+      nav.collapsed ul li a {
+        justify-content: center; /* Centers icons */
+        padding: 5px;
+      }
+      nav ul li a img {
+        width: 30px;
+        height: 30px;
+        margin-right: 20px;
+        transition: margin-right 0.3s ease;
+      }
+      nav.collapsed ul li a img {
+        margin-right: 0; /* Removes spacing when collapsed */
+      }
+      nav ul li a i {
+        margin-right: 10px;
+      }
+      nav ul li a:hover {
+        background: #cccccc;
+      }
+      .submenu {
+        display: block; /*display:none --> will unshow sub-menu*/
+        list-style: none;
+        padding-left: 20px;
+      }
+      .submenu li {
+        margin: 5px 0;
+      }
+      .submenu a {
+        display: flex;
+        align-items: center;
+        padding: 5px;
+      }
+      .submenu a:hover {
+        background: #cccccc;
+      }
+      .has-submenu:hover .submenu {
+        display: block;
+      }
+      main {
+        width: calc(100% - 200px);
+        transition: width 0.3s ease;
+      }
+      main.collapsed {
+        margin-left: 50px; /* Adjust main content width when menu shrinks */
+      }
+
+      iframe {
+        width: 100%;
+        height: 100%;
+        border: none;
+      }
+      .menu-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        width: 100%;
+      }
+      .logo {
+        display: block;
+        margin: 0 auto 20px auto; /* Centers the image and adds space below */
+        max-width: 160px; /* Adjust size if needed */
+      }
+      
+      .footer-logo {
+        width: 120px; /* Adjust size if needed */
+        height: auto;
+        position: absolute;
+        right: 10px;
+        bottom: 10px;
+      }
+      .has-submenu > a {
+        font-size: 16px; /* Adjust size as needed */
+        color: white; /* Change text color */
+        font-weight: bold; /* Optional: Make text bold */
+      }
+      .submenu > a {
+        font-size: 16px; /* Adjust size as needed */
+        color: gainsboro; /* Change text color */
+        font-weight: normal; /* Optional: Make text bold */
+      }
+
+      .has-submenu > a:hover {
+        background: #0088ff; /* Lighter blue on hover */
+        color: #ffff00;
+      }
+
+      .submenu > a:hover {
+        background: #0088ff; /* Lighter blue on hover */
+        color: #ffff00;
+      }
+
+      .menu-text {
+        transition: opacity 0.3s ease;
+        white-space: nowrap;
+        font-size: 15px;   /* balanced size */
+        font-weight: 600;  /* semi-bold for emphasis */
+        letter-spacing: 0.5px;
+        font-family: "Poppins", "Segoe UI", sans-serif;
+      }
+
+      nav.collapsed .menu-text {
+        opacity: 0;
+        transition: opacity 0.3s ease; /* Fix transition timing */
+      }
+      nav.collapsed ul li a .menu-text {
+        display: none; /* Hides text when collapsed */
+      }
+
+      nav.collapsed .has-submenu {
+        display: none; /* Hides submenu when collapsed */
+      }
+
+      nav.collapsed .submenu {
+        display: none; /* Hides submenu when collapsed */
+      }
+
+      .has-submenu img {
+        width: 20px; /* Adjust width as needed */
+        height: 20px; /* Adjust height as needed */
+        margin-right: 20px; /* Adjust spacing between image and text */
+      }
+
+      .submenu img {
+        width: 20px; /* Adjust width as needed */
+        height: 20px; /* Adjust height as needed */
+        margin-right: 20px; /* Adjust spacing between image and text */
+      }
+      
+      #web-container {
+        flex: 1;
+        height: 100%;
+      }
+
+      #web-container iframe {
+        width: 100%;
+        height: 100%;
+        border: none;        
+        
+      }
+      .footer-text p {
+        font-size: 12px; /* Adjust as needed */
+        color: gainsboro; /* Change to your preferred color */
+        margin: 0px 0; /* Reduce space between lines */
+      }
+      #visitorCount {
+            color: #ffff00; /* Set text color to yellow */
+            font-size: 12px; /* Set font size to 20px (you can adjust this value) */
+            font-weight: normal; /* Optional: makes the text bold */
+        }
+
+      #bank-logo {
+        background-color: transparent; /* or any color you want */
+        height: 60px;          /* increased height */
+        width: auto;           /* increased width */
+        border-radius: 2px;     /* slightly more rounded corners */        
+        cursor: pointer;
+        transition: transform 0.3s ease;
+      }
+    
+      /* Modern Sidebar Enhancements */
+      #sidebar {
+        width: 220px;
+        background: linear-gradient(to bottom, #cc3333, #ff6666);
+        padding: 20px 10px;
+        display: flex;
+        flex-direction: column;
+      }
+
+      #sidebar ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+      }
+
+      #sidebar ul li {
+        margin: 4px 0;
+      }
+
+      #sidebar ul li a {
+        display: flex;
+        align-items: center;
+        padding: 10px 15px;
+        color: white;
+        font-size: 14px;
+        font-weight: bold;
+        border-radius: 8px;
+        text-decoration: none;
+        transition: background 0.3s ease, transform 0.2s ease;
+      }
+
+      #sidebar ul li a img {
+        width: 22px;
+        height: 22px;
+        margin-right: 12px;
+        filter: brightness(0) invert(1); /* force icons white */
+      }
+
+      #sidebar ul li a:hover {
+        background: rgba(255,255,255,0.2);
+        transform: translateX(4px);
+      }
+
+      #sidebar.collapsed {
+        width: 70px;
+        min-width: 70px;
+      }
+
+      #sidebar.collapsed .menu-text {
+        display: none;
+      }
+
+
+      /* Mockup-style sidebar menu */
+      #sidebar {
+        width: 220px;
+        background: linear-gradient(to bottom, #cc3333, #ff6666);
+        padding: 20px 10px;
+        display: flex;
+        flex-direction: column;
+      }
+
+      #sidebar ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+      }
+
+      #sidebar .menu-item {
+        margin: 4px 0;
+      }
+
+      #sidebar .menu-item a {
+        display: flex;
+        align-items: center;
+        padding: 10px;
+        border-radius: 8px;
+        background: rgba(255,255,255,0.1);
+        color: #fff;
+        text-decoration: none;
+        font-weight: bold;
+        font-size: 14px;
+        transition: all 0.3s ease;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      }
+
+      #sidebar .menu-item a img {
+        width: 20px;
+        height: 20px;
+        margin-right: 12px;
+        filter: brightness(0) invert(1);
+      }
+
+      #sidebar .menu-item a:hover {
+        background: rgba(255,255,255,0.25);
+        transform: scale(1.05);
+      }
+
+      #sidebar .logout {
+        margin-top: auto;
+      }
+
+      /* Group Header Style */
+      #sidebar .menu-group {
+        margin: 4px 0 8px;
+        padding: 6px 12px;
+        font-size: 13px;
+        font-weight: bold;
+        text-transform: uppercase;
+        color: #ffcccb;
+        letter-spacing: 1px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+      }
+
+      #sidebar .material-icons {
+        font-size: 20px;
+        margin-right: 12px;
+        color: #fff; /* white to match sidebar */
+      }
+
+      /* Expanded state */
+      .submenu.active {
+        max-height: 500px; /* big enough to show items */
+      }
+
+      #search-group {
+        margin-top: 1px;  /* lower gap above Search only */
+      }
+
+    </style>
+
+    <style>
+      /* Header */
+      #app-header {
+    display: flex;
+    align-items: center;
+    padding: 12px 30px;  
+    background: linear-gradient(to right, #cc3333, #ff6666);
+    color: #fff;
+    font-family: "Inter", "Roboto", sans-serif;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+}
+
+      #app-header h1 {
+        font-size: 18px;
+        font-weight: 600;
+        margin: 0;
+      }
+
+      #app-header .user-info {
+        margin-right: 12px;
+        font-size: 14px;
+      }
+
+      #app-header .logout-btn {
+        background: transparent;
+        border: none;
+        cursor: pointer;
+        color: white;
+        font-size: 20px;
+      }
+
+      /* Left side (logo + title) */
+      #app-header .header-left {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      #app-header .header-logo {        
+        height: 85px;
+        width: auto;
+        object-fit: contain;
+      }
+
+      #app-header .header-logo:hover {
+        transform: scale(1.05);
+      }
+
+      #app-header .header-title {
+        font-size: 18px;
+        font-weight: 600;
+        margin: 0;
+      }
+
+      /* Right side (info items) */
+      #app-header .header-right {
+        display: flex;
+        gap: 0px;
+        align-items: right;
+      }
+
+      #app-header .header-info {
+        font-size: 14px;        
+        padding: 4px 4px;
+        font-weight: 400;       
+      }
+
+      #app-header .logo-container {
+          display: flex;
+          align-items: center;
+          height: auto;     /* fixed header logo area */
+          width: auto;     /* optional fixed width */
+      }
+
+      /* Footer */
+      #app-footer {
+        background: #222; /* dark footer for contrast */
+        color: #ccc;
+        text-align: center;
+        padding: 10px 20px;
+        font-size: 13px;
+        position: fixed;
+        bottom: 0;
+        left: 220px; /* leave space for sidebar */
+        right: 0;
+        box-shadow: 0 -2px 6px rgba(0,0,0,0.2);
+      }
+
+    </style>
+
+    <script>
+      let currentIndex = 1; // Default to Sigma Information System
+      let currentMenuTitle = "General Overview";
+      let refreshCountdown = 360; // Start countdown from 30 seconds
+      let initTimeOut = 360;
+
+      function loadPage(index, menuTitle) {
+        console.log("--loadPage--");
+        console.log("index=" + index);
+        console.log("menuTitle=" + menuTitle);
+
+        var url = "";
+        var contentTitle = document.getElementById("selected-menu-title");
+        var contentContainer = document.getElementById("web-container");
+        var currentUser = localStorage.getItem("currentUserName");
+
+        console.log("contentTitle=" + contentTitle);
+        console.log("contentContainer=" + contentContainer);
+        console.log("currentUser=" + currentUser);
+
+        contentTitle.innerHTML = "<h5><strong>" + menuTitle + "</strong></h5>";
+
+        // Store the currently loaded page
+        currentIndex = index;
+        currentMenuTitle = menuTitle;
+
+        const base =
+          "username=" + encodeURIComponent("eFSR Management System(Castles-PH)") +
+          "&userkey=" + encodeURIComponent("ktvj8umxm33qgamt9a") +
+          "&department=" + encodeURIComponent("[NOT SPECIFIED]") +
+          "&hide_header=1";
+
+        const bankCode = encodeURIComponent(loadBankCode());
+        const bankName = encodeURIComponent(loadBankName());
+
+        switch (index) {
+          case 1: // General Overview
+            url = "/miscastlestech/service_main.php?" + base + "&searchby=" + bankCode+ "&bankname=" + bankName;
+            break;
+
+          case 2: // Active POS Terminal
+            url = "/miscastlestech/active_pos.php?" + base + "&searchby=" + bankCode + "&bankname=" + bankName;
+            break;
+
+          case 3: // Monthly Service
+            url = "/miscastlestech/service_monthly.php?" + base + "&searchby=" + bankCode+ "&bankname=" + bankName;
+            break;
+
+          case 4: // Unclosed Ticket
+            url = "/miscastlestech/unclosed_ticket_detail.php?" + base + "&searchby=" + bankCode+ "&bankname=" + bankName;
+            break;
+
+          case 5: // Pending eFSR
+            url = "/miscastlestech/pending_efsr.php?" + base + "&searchby=" + bankCode+ "&bankname=" + bankName;
+            break;
+
+          case 6: // MSP
+            url = "/miscastlestech/msp_onboard_detail.php?" + base + "&searchby=" + bankCode + "&bankname=" + bankName;
+            break;
+
+          case 7: // Installation Request
+            url = "/miscastlestech/installation_detail.php?" + base +
+                  "&searchby=" + encodeURIComponent("Installation Detail List") +
+                  "&searchvalue=" + encodeURIComponent("0|0|0000-00-00|0000-00-00|0|1|15") +
+                  "&client=" + bankCode +
+                  "&bankname=" + bankName +
+                  "&jobtype=-&category=-&title=-&tcount=-";
+            break;
+
+          case 8: // Services
+            url = "/miscastlestech/service_detail.php?" + base +
+                  "&searchby=" + encodeURIComponent("Service Detail List 2") +
+                  "&searchvalue=" + encodeURIComponent("0|0|0000-00-00|0000-00-00|0|0|0|21|0|0|0|[NOT SPECIFIED]|[NOT SPECIFIED]|0|[NOT SPECIFIED]|0|1|15|0") +
+                  "&client=" + bankCode +
+                  "&bankname=" + bankName +
+                  "&jobtype=-&category=-&title=-&tcount=-";
+            break;
+
+          case 9: // Field Engineer Activity
+            url = "/miscastlestech/field_engineer_activity.html";
+            break;
+
+          case 10: // Inventory
+            url = "/miscastlestech/inventory_detail.php?" + base + "&searchby=" + bankCode + "&bankname=" + bankName;
+            break;
+
+          case 11: // Graphical Statistic
+            url = "/miscastlestech/service_statistics.php?" + base + "&searchby=" + bankCode + "&bankname=" + bankName;
+            break;
+
+          case 12: // User Access Log
+            url = "/miscastlestech/user_access_log.php?" + base + "&searchby=" + bankCode + "&bankname=" + bankName;
+            break;
+
+          case 13: // Inventory Overview
+            url = "/miscastlestech/inventory_main.php?" + base + "&searchby=" + bankCode; + "&bankname=" + bankName;
+            break;
+
+          case 14: // Helpdesk Services
+            url = "/miscastlestech/service_helpdesk.html";
+            break;
+
+          default:
+            url = "about:blank";
+            break;
+        }
+
+        console.log("loadPage:>url="+url);
+
+        // Save url to localStorage
+        localStorage.setItem('selectedMenuUrl', url);
+
+        document.getElementById("current-user").innerText = currentUser
+          ? "User: " + currentUser
+          : "User: Guest";
+
+        contentContainer.innerHTML = '<iframe src="' + url + '"></iframe>';
+
+        // Reset countdown when a new page is loaded
+        refreshCountdown = initTimeOut;
+        updateCounterDisplay();
+      }
+
+      // Function to update the refresh countdown UI
+      function updateCounterDisplay() {
+        document.getElementById("refresh-counter").innerText =
+          "Auto Refresh in: " + refreshCountdown + "s";
+      }
+
+      function autoRefreshPage(index, menuTitle) {
+        loadPage(index, menuTitle);
+        document.getElementById("refresh-counter").innerText =
+          "Loading page...";
+        refreshCountdown = initTimeOut; // Reset countdown
+      }
+
+      function updateDateTime() {
+        let now = new Date();
+
+        // Format date
+        let options = { year: "numeric", month: "long", day: "numeric" };
+        let formattedDate = now.toLocaleDateString(undefined, options);
+
+        // Format time
+        let formattedTime = now.toLocaleTimeString(undefined, {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit"
+        });
+
+        document.getElementById("current-date").textContent = formattedDate;
+        document.getElementById("current-time").textContent = formattedTime;
+      }
+
+      // Update the refresh counter every second
+      setInterval(() => {
+        refreshCountdown--; // Decrease countdown
+        updateCounterDisplay();
+
+        if (refreshCountdown < 0) {
+          autoRefreshPage(currentIndex, currentMenuTitle); // When countdown reaches 0, refresh
+        }
+      }, 1000);
+
+      // Update date-time every second
+      setInterval(updateDateTime, 1000);
+    </script>
+
+    <script>
+      function showUnderDevelopment(section) {
+        document.getElementById("content").innerHTML =
+          "<h2>" + section + "</h2><p></p>";
+      }
+    </script>
+
+    <script>
+      function toggleMenu() {
+        let nav = document.querySelector("nav");
+        let menuIcon = document.getElementById("menu-icon");
+
+        // Toggle the "collapsed" class
+        nav.classList.toggle("collapsed");
+
+        console.log("Toggling menu...");
+        console.log(
+          "Current state:",
+          nav.classList.contains("collapsed") ? "Collapsed" : "Expanded"
+        );
+
+        // Change menu icon based on collapsed state
+        if (nav.classList.contains("collapsed")) {
+          menuIcon.src = "/miscastlestech/images/ic_nav_right.png"; // Expanded state
+        } else {
+          menuIcon.src = "/miscastlestech/images/ic_nav_left.png"; // Shrink state
+        }
+      }
+    </script>
+
+<script>
+  function goToLogIn() {
+    // 1Clear logged-in flag
+    localStorage.removeItem("loggedIn");
+
+    // 2Get last bank key
+    const bankKey = sessionStorage.getItem("BANK_KEY");
+
+    // Redirect to login page with bank key if available
+    if (bankKey) {
+      window.location.href = `/miscastlestech/login.html?bank=${bankKey}`;
+    } else {
+      window.location.href = `/miscastlestech/login.html`;
+    }
+  }
+</script>
+
+
+<script>
+  // Function to log the visitor on page load
+  function logVisitor() {
+    // Gather client-side info
+    const browser = navigator.userAgent || 'Unknown';
+    const language = navigator.language || 'Unknown';
+    const resolution = screen.width && screen.height ? `${screen.width}x${screen.height}` : 'Unknown';
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || (new Date().getTimezoneOffset() + "min");
+
+    // Prepare the POST data
+    const data = new URLSearchParams();
+    data.append("browser", browser);
+    data.append("language", language);
+    data.append("resolution", resolution);
+    data.append("timezone", timezone);
+
+    // Send data to server
+    fetch('/miscastlestech/visitor_log.php', {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: data.toString()
+    })
+    .then(response => response.text())  // Handle response as text
+    .then(data => {
+      console.log("Visitor log response:", data);  // Log the server response
+      const vc = document.getElementById("visitorCount");
+      if (vc) vc.innerHTML = "Visitor count:" + data;
+    })
+    .catch(error => {
+      console.error('Error logging visitor:', error);
+      const vc = document.getElementById("visitorCount");
+      if (vc) vc.innerHTML = "Error loading visitor count.";
+    });
+  }
+
+</script>
+
+<script>
+  /*bank logo*/
+  const bankLogos = {
+      mcc: "images/mcc.png",
+      msp: "images/msp.png",
+      bpi: "images/bpi.png",
+      bdo: "images/bdo.png",
+      tbg: "images/tbg.png",
+      clg: "images/clg.png",
+      rcbc: "images/rcbc.png",
+      wpy: "images/wpy.png",
+      sec: "images/sec.png",
+      mcsi: "images/mcsi.png",
+      uat: "images/uatmcc.png",
+      uat_mcc: "images/uatmcc.png",
+      uat_bpi: "images/uatbpi.png",
+      uat_msp: "images/uatmsp.png"
+    };
+
+  function loadBankLogo() {
+      const selectedBank = localStorage.getItem('selectedBank');
+      const logoImg = document.getElementById('bank-logo');
+      //const bankName = document.getElementById('bank-name');
+
+      if (selectedBank && bankLogos[selectedBank]) {
+        logoImg.src = bankLogos[selectedBank];
+        //bankName.textContent = selectedBank;
+      } else {
+        logoImg.style.display = 'none';
+        //bankName.textContent = 'Bank not specified';
+      }
+    }
+</script>
+
+<!--
+<script>
+  function loadBankCode()
+  {
+    console.log("--loadBankCode--");
+    const selectedCode = localStorage.getItem('selectedBankCode');
+    console.log("selectedCode="+selectedCode);
+    return selectedCode;
+  }
+</script>
+
+<script>
+  function loadBankInfo()
+  {
+    console.log("--loadBankInfo--");
+    console.log("localStorage.getItem('selectedBank)="+localStorage.getItem('selectedBank'));
+    console.log("localStorage.getItem('selectedBankCode)="+localStorage.getItem('selectedBankCode'));
+  }
+</script>
+-->
+
+<script>
+  const env = getEnvironment();
+  
+  // ✅ centralized dark theme for UAT
+  const darkTheme = {
+    header: 'linear-gradient(to right, #1f2937, #374151)',
+    nav: 'linear-gradient(to bottom, #111827, #1f2937)',
+    footer: 'linear-gradient(to right, #1f2937, #374151)',
+    menuTitle: 'linear-gradient(to right, #374151, #4b5563)'
+  };
+  
+  const bankThemes = {
+    mcc: {
+      header: 'linear-gradient(to right, #0033cc, #6699ff)',
+      nav: 'linear-gradient(to bottom, #0033cc, #6699ff)',
+      footer: 'linear-gradient(to right, #0033cc, #6699ff)',
+      menuTitle: 'linear-gradient(to right, #0033cc, #6699ff)'
+    },
+    msp: {
+      header: 'linear-gradient(to right, #3366cc, #99bbff)',
+      nav: 'linear-gradient(to bottom, #3366cc, #99bbff)',
+      footer: 'linear-gradient(to right, #3366cc, #99bbff)',
+      menuTitle: 'linear-gradient(to right, #3366cc, #99bbff)'
+    },
+    bpi: {
+      header: 'linear-gradient(to right, #970008, #ff6666)',
+      nav: 'linear-gradient(to bottom, #970008, #ff6666)',
+      footer: 'linear-gradient(to right, #970008, #ff6666)',
+      menuTitle: 'linear-gradient(to right, #970008, #ff6666)'
+    },
+    bdo: {
+      header: 'linear-gradient(to right, #002766, #003a8d)',
+      nav: 'linear-gradient(to bottom, #002766, #003a8d)',
+      footer: 'linear-gradient(to right, #002766, #003a8d)',
+      menuTitle: 'linear-gradient(to right, #002766, #003a8d)'
+    },
+    tbg: {
+      header: 'linear-gradient(to right, #002766, #003a8d)',
+      nav: 'linear-gradient(to bottom, #002766, #003a8d)',
+      footer: 'linear-gradient(to right, #002766, #003a8d)',
+      menuTitle: 'linear-gradient(to right, #002766, #003a8d)'
+    },
+    clg: {
+      header: 'linear-gradient(to right, #002766, #003a8d)',
+      nav: 'linear-gradient(to bottom, #002766, #003a8d)',
+      footer: 'linear-gradient(to right, #002766, #003a8d)',
+      menuTitle: 'linear-gradient(to right, #002766, #003a8d)'
+    },
+    rcbc: {
+      header: 'linear-gradient(to right, #2d6bb0, #4892cf)',
+      nav: 'linear-gradient(to bottom, #2d6bb0, #4892cf)',
+      footer: 'linear-gradient(to right, #2d6bb0, #4892cf)',
+      menuTitle: 'linear-gradient(to right, #2d6bb0, #4892cf)'
+    },
+    wpy: {
+      header: 'linear-gradient(to right, #00BFA5, #009688)',
+      nav: 'linear-gradient(to bottom, #009688, #00796B)',
+      footer: 'linear-gradient(to right, #009688, #00796B)',
+      menuTitle: 'linear-gradient(to right, #00BFA5, #009688)'
+    },
+    sec: {
+      header: 'linear-gradient(to right, #003A8F, #0050B3)',
+      nav: 'linear-gradient(to bottom, #002766, #003A8F)',
+      footer: 'linear-gradient(to right, #002766, #003A8F)',
+      menuTitle: 'linear-gradient(to right, #003A8F, #0050B3)'
+    },
+    mcsi: {
+      header: 'linear-gradient(to right, #003A8F, #0050B3)',
+      nav: 'linear-gradient(to bottom, #002766, #003A8F)',
+      footer: 'linear-gradient(to right, #002766, #003A8F)',
+      menuTitle: 'linear-gradient(to right, #003A8F, #0050B3)'
+    }
+  };
+  
+  // ✅ SAFE getter (this is the key improvement)
+  function getTheme(bank) {
+    if (env === "UAT") {
+      return darkTheme; // force override
+    }
+    return bankThemes[bank] || bankThemes.mcc;
+  }
+  
+  function applyBankTheme() {
+    const selectedBank = localStorage.getItem('selectedBankCode');
+    if (!selectedBank) return;
+  
+    const theme = getTheme(selectedBank.toLowerCase());
+    if (!theme) return;
+  
+    const header = document.querySelector('header');
+    const nav = document.querySelector('nav');
+    const footer = document.querySelector('footer');
+    const menuTitle = document.getElementById('selected-menu-title');
+  
+    if (header) header.style.background = theme.header;
+    if (nav) nav.style.background = theme.nav;
+    if (footer) footer.style.background = theme.footer;
+    if (menuTitle) menuTitle.style.background = theme.menuTitle;
+  }
+  
+  // optional: auto-apply on load
+  document.addEventListener("DOMContentLoaded", applyBankTheme);
+  </script>
+  
+<script>
+  function toggleGroup(id) {
+  const submenu = document.getElementById(id);
+  submenu.classList.toggle("active");
+}
+
+</script>
+
+<script>
+  function updateSystemTitle() {
+      const bankCode = localStorage.getItem('selectedBankDisplay');
+      if (bankCode) {
+          document.getElementById("system-title").innerText =
+              "MIS - Management Information System | " + bankCode.toUpperCase();
+      }
+  }
+
+  document.addEventListener("DOMContentLoaded", updateSystemTitle);
+</script>
+
+  </head>
+  <body onload="loadPage(1, 'General Overview'); logVisitor();loadBankInfo();loadBankLogo();applyBankTheme();loadBankCode()">
+    
+    <header id="app-header">
+      
+          <div class="logo-container">
+            <img
+              id="bank-logo"          
+              alt="Bank Logo"
+              class="header-logo"
+              onclick="loadPage(1)"
+              style="cursor: pointer;"
+            />    
+         
+      </div>
+
+      <div class="system-title-container">
+          <div class="system-title" id="system-title">MIS - Management Information System</div>
+          <div class="system-version">Version 1.0.0</div>
+      </div>
+
+      <div class="header-right">
+        <div id="current-date" class="header-info"></div>
+        <div id="current-time" class="header-info"></div>        
+        <div id="current-user" class="header-info"></div>
+        <div id="refresh-counter" class="header-info">Refresh Count: 0</div>
+      </div>
+    </header>    
+
+    <div class="container">
+
+      <!-- Sidebar -->
+      <nav id="sidebar">
+        <ul>
+          <!-- Toggle -->
+          <li class="menu-item">
+            <a href="#" onclick="toggleMenu()">
+              <i class="material-icons">menu</i>
+              <span class="menu-text">MENU</span>
+            </a>
+          </li>
+      
+          <!-- Dashboard Group -->
+          <li class="menu-group">            
+            <span class="menu-text">Dashboard</span>
+          </li>
+          <ul id="dashboard-submenu" class="submenu">
+            <li class="menu-item"><a href="#" onclick="loadPage(1, 'General Overview')"><i class="material-icons">dashboard</i><span class="menu-text">General Overview</span></a></li>
+            <li class="menu-item"><a href="#" onclick="loadPage(13, 'Inventory Overview')"><i class="material-icons">inventory</i><span class="menu-text">Inventory Overview</span></a></li>
+            <li class="menu-item"><a href="#" onclick="loadPage(2, 'Active POS Terminal')"><i class="material-icons">point_of_sale</i><span class="menu-text">Active POS Terminal</span></a></li>
+            <li class="menu-item"><a href="#" onclick="loadPage(3, 'Monthly Service')"><i class="material-icons">calendar_today</i><span class="menu-text">Monthly Service</span></a></li>
+            <li class="menu-item"><a href="#" onclick="loadPage(4, 'Unclosed Ticket')"><i class="material-icons">confirmation_number</i><span class="menu-text">Unclosed Ticket</span></a></li>
+            <li class="menu-item"><a href="#" onclick="loadPage(5, 'Pending FSR')"><i class="material-icons">assignment_late</i><span class="menu-text">Pending FSR</span></a></li>
+            <li class="menu-item"><a href="#" onclick="loadPage(11, 'Graphical Statistics')"><i class="material-icons">bar_chart</i><span class="menu-text">Graphical Statistics</span></a></li>
+          </ul>
+      
+          <!-- Search Group -->
+          <li class="menu-group">            
+            <span class="menu-text">Search</span>
+          </li>
+          <ul id="search-submenu" class="submenu">
+            <li class="menu-item"><a href="#" onclick="loadPage(7, 'Installation Request')"><i class="material-icons">cloud_download</i><span class="menu-text">Installation Request</span></a></li>
+            <li class="menu-item"><a href="#" onclick="loadPage(8, 'Services')"><i class="material-icons">build</i><span class="menu-text">Services</span></a></li>
+            <li class="menu-item"><a href="#" onclick="loadPage(14, 'Helpdesk Activity')"><i class="material-icons">headset_mic</i><span class="menu-text">Helpdesk Activity</span></a></li>
+            <li class="menu-item"><a href="#" onclick="loadPage(9, 'Field Engineer Activity')"><i class="material-icons">engineering</i><span class="menu-text">Field Engineer Activity</span></a></li>
+            <li class="menu-item"><a href="#" onclick="loadPage(10, 'Inventory')"><i class="material-icons">inventory</i><span class="menu-text">Inventory</span></a></li>
+            <li class="menu-item"><a href="#" onclick="loadPage(12, 'User Access Log')"><i class="material-icons">history</i><span class="menu-text">User Access Log</span></a></li>
+          </ul>
+      
+          <!-- Logout -->
+          <li class="menu-item logout">
+            <a href="#" onclick="goToLogIn()">
+              <i class="material-icons">logout</i>
+              <span class="menu-text">Logout</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+          
+      <!-- Main Content -->
+      <div id="web-container"></div>
+    </div>
+    
+
+    <div id="selected-menu-title"></div>
+    <!-- Selected Sub-Menu Title -->
+
+    <footer class="footer">
+      <div class="footer-content">
+        <div class="footer-text">
+          <p>&copy; Feb 2025 Castles Int'l Technology & Services, Phil, Inc.</p>
+          <p>All Rights Reserved</p>
+          <p style="color: #ffffff; font-weight: bold;">Management Information System v1.0.0.0</p>
+          <!--<p>Designed By: Stephen I. Dumili</p>-->          
+          <p id="visitorCount">Loading visitor count...</p>
+          <br>
+        </div>
+        <div class="footer-logo-container">
+          <img
+            src="/miscastlestech/images/castles.png"
+            alt="Logo"
+            class="footer-logo"
+          />
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

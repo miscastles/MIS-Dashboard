@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <!--<meta http-equiv="refresh" content="1800">-->
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <meta name="description" content="">
+  <meta name="author" content="">
+  <title>eFSR Management System (Castles-PH) - Dashboard</title>
+  <link rel="canonical" href="https://getbootstrap.com/docs/5.0/components/modal/">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css">
+
+  <script src="scripts/apiClient.js"></script>
+  <script src="js/datetimeHelper.js"></script>
+  <script src="js/utils.js"></script>
+
+  <style type="text/css">
+  #wrapperColumn 
+  {
+    width:900px;
+  }
+
+  .split{
+    width:50%;
+    height:100%;
+    position:fixed;
+    z-index:1;
+    overflow-x:hidden;
+    padding-top:20px;
+  }
+
+  .left {
+    left:0;
+  }
+  .right {
+    right:0;
+  }
+  
+  :root {
+    --highlight-text-align-left: left;    /* Left alignment */
+    --highlight-text-align-center: center; /* Center alignment */
+
+    --highlight-bg-color-bg: #e6faff; /* Define the background color as a CSS variable */
+  }
+
+  .highlight-row {        
+        padding: 10px;
+        border-radius: 5px;
+        box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1);
+        text-align: var(--highlight-text-align); /* Adjustable alignment */
+        background-color: var(--highlight-bg-color-bg); /* Apply background color variable */
+        transition: background-color 0.3s ease; /* Optional smooth transition */
+  }
+
+  #header_content {
+    display: none;
+  }
+
+  body {
+    transform: scale(0.6); /* Scales down to 60% */
+    transform-origin: top left; /* Ensures scaling starts from the top-left corner */
+    width: 166.67%; /* Compensates for the scale-down */
+  }
+
+   </style>
+  
+  <!-- Custom styles for this template-->
+  <link href="public/admin/css/sb-admin-2.css" rel="stylesheet">
+  
+  <!-- Bootstrap-->
+  <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css" integrity="sha384-ggOyR0iXCbMQv3Xipma34MD+dH/1fQ784/j6cY/iJTQUOhcWr7x9JvoRxT2MZw1T" crossorigin="anonymous">
+  
+</head>
+
+<body onload="goToLogIn();
+              hideHeader();
+              loadUnclosedTicketDetail();
+              GetCurrentDateTime();" id="page-top" >
+
+    <!-- Bootstrap-->
+    <script src="https://code.jquery.com/jquery-3.3.1.slim.min.js" integrity="sha384-q8i/X+965DzO0rT7abK41JStQIAqVgRVzpbzo5smXKp4YfRvH+8abtTE1Pi6jizo" crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.14.7/umd/popper.min.js" integrity="sha384-UO2eT0CpHqdSJQ6hJty5KVphtPhzWj9WO1clHTMGa3JDZwrnQq4sF86dIHNDz0W1" crossorigin="anonymous"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/js/bootstrap.min.js" integrity="sha384-JjSmVgyd0p3pXB1rRibZUAYoIIy6OrQ6VrjIEaFf/nJGzIxFDsf4x0xIM+B07jRM" crossorigin="anonymous"></script>
+
+    <!-- Main Content -->
+        <div id="content">
+
+                  <!-- Table with two logos and labels -->
+                  <table id="header_content" style="width:100%; table-layout: fixed;">
+                      <tr>
+                          <!-- Left logo with label and username on the right side (Client logo) -->
+                          <th style="width:50%; text-align:left; padding-left:10px;">
+                              <div style="display: flex; align-items: center;">
+                                  <!-- Client Logo -->
+                                  <img src="/miscastlestech/images/logo.png" style="width:140px; margin-right: 20px;">
+                                  
+                                  <!-- Text content next to the logo (Management Info & Username) -->
+                                  <div>
+                                      <h4 class="h5 mb-1 text-gray-800" style="font-size:36px; font-weight:bold; color:black;">eFSR MANAGEMENT SOLUTION</h4>
+                                      <h4 class="h5 mb-1 text-gray-800" style="font-size:20px; font-weight:bold; color:black;">v1.0.0.1</h4>                                      
+                                      <h4 class="h5 mb-1 text-gray-800" id="searchby" style="font-size:20px; font-weight:bold; color:black;"><?php echo $_GET['searchby']; ?></h4>
+                                      <h4 class="h5 mb-1 text-gray-800" id="CurrentDateTime" style="font-size:20px; font-weight:bold; color:black;"></h4>
+                                  </div>
+                              </div>
+                          </th>
+                          
+                          <!-- Right logo with label beneath it (Provider logo) -->
+                          <th style="width:50%; text-align:center;">
+                              <img src="/miscastlestech/images/provider.png" style="width:180px; float:right;padding-right:20px;">
+                          </th>
+                      </tr>
+                  </table>
+                  <!-- Table with two logos and labels -->
+                  
+                  <div class="card-body">
+                       <div class="table-responsive">                    	
+                          <table class="table table-sm text-center table-striped table-bordered" width="100%" cellspacing="0">
+                            <tbody id = "maincount">
+                            </tbody>
+                          </table>
+                        </div>
+
+                        <div class="table-responsive">    
+                          <div class="highlight-row" style="--highlight-text-align: var(--highlight-text-align-left);">
+                            <tr>
+                              <td>
+                                <h4 class="h4 mb-1" style="color: black; font-weight: bold;">UNCLOSED TICKET SUMMARY</h4>
+                              </td>
+                            </tr>    
+                          </div>             	
+                          <table class="table table-sm text-center table-striped table-bordered" width="100%" cellspacing="0">
+                            <tbody id = "datadetail">
+                            </tbody>
+                          </table>
+                        </div>
+
+                   </div>
+                
+          </div>
+
+
+      <!-- End of Main Content -->
+
+    </div>
+      
+    <!-- End of Content Wrapper -->
+    
+    <!-- PopUp -->
+    <div id="detailForm" class="modal fade" tabindex="-1" role="dialog">
+      <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h4 class="modal-title">
+                Modal Header
+            </h4>
+          </div>
+          
+          <div id="modal-body">
+            
+          </div>
+          
+          <div class="modal-footer">
+            <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+          </div>
+        </div>
+        </div>
+    </div>
+    <!-- PopUp -->
+
+  <!-- Bootstrap core JavaScript-->
+  <script src="public/admin/vendor/jquery/jquery.min.js"></script>
+  <script src="public/admin/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+
+  <!-- Core plugin JavaScript-->
+  <script src="public/admin/vendor/jquery-easing/jquery.easing.min.js"></script>
+
+  <!-- Custom scripts for all pages-->
+  <script src="public/admin/js/sb-admin-2.min.js"></script>
+
+  <!-- Page level plugins -->
+  <!-- <script src="public/admin/vendor/chart.js/Chart.min.js"></script>-->
+
+  <!-- Page level custom scripts -->
+
+  <!--
+  <script src="public/admin/js/demo/chart-area-demo.js"></script>
+  <script src="public/admin/js/demo/chart-pie-demo.js"></script>
+  -->
+  
+  <script type = "text/javascript">
+
+      // Function to get query parameter values
+      function getQueryParam(param) {
+          const urlParams = new URLSearchParams(window.location.search);
+          return urlParams.get(param);
+      }
+
+      function hideHeader() {
+          const headerElement = document.getElementById("header_content");
+          const hideHeaderParam = getQueryParam("hide_header");
+
+          if (hideHeaderParam !== null && hideHeaderParam === "1") {
+              headerElement.style.display = "none";
+          } else {
+              headerElement.style.display = ""; // Use empty string to reset to default CSS behavior
+          }
+      }
+
+      let popupWindow;
+      function showPopup() {
+          const width = 300;
+          const height = 350;
+
+          // Calculate the center position
+          const left = (screen.width / 2) - (width / 2);
+          const top = (screen.height / 2) - (height / 2);
+
+          // Open a new window centered on the screen
+          popupWindow = window.open(
+              "", 
+              "LoadingPopup", 
+              `width=${width},height=${height},top=${top},left=${left}`
+          );
+
+          // Add content to the pop-up window
+          popupWindow.document.write(`
+            <html lang="en">
+              <head>
+              <meta charset="UTF-8">
+              <meta name="viewport" content="width=device-width, initial-scale=1.0">
+              <title>Loading</title>
+              <style>
+                /* Style for the loader */
+                .loader {
+                border: 5px solid #f3f3f3;
+                border-radius: 50%;
+                border-top: 5px solid #3498db;
+                width: 60px;
+                height: 60px;
+                animation: spin 1s linear infinite;
+                margin: 100px auto;
+                }
+
+                /* Keyframes for the spinning animation */
+                @keyframes spin {
+                0% { transform: rotate(0deg); }
+                100% { transform: rotate(360deg); }
+                }
+
+                /* Hide the loader after content is loaded */
+                #content {
+                display: none;
+                text-align: center;
+                }
+
+                /* Remove margins for headings */
+                h2, h3 {
+                  margin: 0;
+                }
+
+              </style>
+
+
+              </head>
+                <body style="text-align:center;">
+
+                <div class="loader" id="loader"></div>
+
+                <h2>Loading data</h2>
+                <h3>Please wait...</h3>
+
+                </body>
+            </html>
+          `);
+      }
+
+      // Function to return refresh rate in milliseconds
+      function getRefreshRate() 
+      {      
+          let refreshRateInSeconds = 360; //seconds
+          // Convert to milliseconds and return
+        return refreshRateInSeconds * 1000;
+      }
+
+      function loadUnclosedTicketDetail()
+      {
+        var xhttp;
+        var url;
+        const username = "miscastles@castech.asia";
+        const password = "ktvj8umxm33qgamt9a";
+        const apikey = "77b10e301b4b426d17a793edc9894d62";
+        var sTemp;
+        var i;
+        var x;
+        var data;
+        var html;
+        var subhtml;
+        var sElementID;
+        //var sUserName = document.getElementById("dashboardusername").innerHTML.trim();
+        var today = new Date();
+        var date = today.getFullYear() + "-" + (today.getMonth() + 1) + "-" + today.getDate();
+        var sSearchBy = "Unclosed Ticket List";
+        var sSearchValue = "";
+        var jsonData;
+        var counter;
+        var header;
+        var fontcolor;
+        var fontsize;
+        var pLineNo = 0;
+
+        var link;
+        var pSearchBy;
+        var pSearchValue;
+
+        html = "";
+        subhtml = "";
+        sElementID = "";
+        url = "api/api.php?api_key="+apikey+"&bank="+loadBankCode()+"&p_StatementType=View&p_SearchBy="+sSearchBy+"&p_SearchValue="+sSearchValue+"&action=ViewAdvanceDetail";
+      
+        //showPopup(); // show pop-up window
+
+        //alert("url="+url);
+        
+        xhttp = new XMLHttpRequest();
+        xhttp.open("GET", url, true);
+        xhttp.setRequestHeader("Authorization", "Basic " + btoa(username+":"+password));
+        xhttp.setRequestHeader("Content-type", "application/json");
+        xhttp.withCredentials = true;
+
+        var pHoldName ="-";
+        var counter = 1;
+        var loop = 0;
+        xhttp.onload = function()
+        {
+              jsonData = JSON.parse(xhttp.responseText);
+
+              if (this.readyState == 4 && this.status == 200)
+              {
+                 jsonData = JSON.parse(xhttp.responseText);
+                 //console.log("data="+xhttp.responseText);
+                 
+                // Accessing the "data" array
+                var dataArray = jsonData.data;
+                
+                html += "<table>";
+                html += "<thead>";
+                
+                // Main header
+                //html += "<tr>";
+                //html +="<th style="+ "\"" + "width:6.25%" + "\"" + "\"" + ">-- INCOMING SERVICE --</th>"            
+                //html += "</tr>";
+                
+                // Main header
+                html += '<tr style="background-color: #808080; color:white;">';
+                html += "<th style=\"width:1.50%; font-size:24px; font-weight:bold;\" colspan=\"1\">LINE#</th>";                    
+                html += "<th style=\"width:1.50%; font-size:24px; font-weight:bold;\" colspan=\"1\">DISPATCHER</th>";
+                html += "<th style=\"width:1.50%; font-size:24px; font-weight:bold;\" colspan=\"1\">COUNT</th>";
+
+                html += "</tr>";
+                
+                // Sub header
+                counter = 0;
+                html += "<thead>";
+                
+                // Data
+                html += "<tbody style=" + "\"" + "font-size: 30px"+ "\"" + ";>";
+                html += "<tr>";
+                
+                // ✅ check if array
+                if (!Array.isArray(dataArray) || dataArray.length === 0) {
+                    document.getElementById("datadetail").innerHTML = `
+                        <tr>
+                            <td colspan="20">
+                                <div style="
+                                    display:flex;
+                                    flex-direction:column;
+                                    align-items:center;
+                                    justify-content:center;
+                                    padding:40px 0;
+                                    color:#888;
+                                ">
+                                    <i class="bi bi-search" style="font-size:40px; margin-bottom:10px;"></i>
+                                    <div style="font-size:18px; font-weight:500;">
+                                        No records found
+                                    </div>
+                                    <div style="font-size:14px;">
+                                        Try adjusting your search criteria
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+
+                // Looping through the array and parsing the "detail_info" property
+                dataArray.forEach(function(item) {
+                // Parse the "detail_info" property as JSON
+                var detailInfoObject = JSON.parse(item.detail_info);
+
+                var DispatcherID = detailInfoObject.DispatchID;
+                var Dispatcher = detailInfoObject.Dispatcher;
+                var TCount = detailInfoObject.TCount;
+                
+                pLineNo++;
+                fontcolor = "#0000cc";
+                html += "<tr>";
+
+                // link
+                url ="/miscastlestech/service_detail.php?username=eFSR Management System(Castles-PH)";
+                sSearchBy = "Service Detail List";
+                sSearchValue = "UNCLOSED TICKET|0|0000-00-00|0000-00-00|[NOT SPECIFIED]|SUCCESS|RANGE|21|0|0|"+DispatcherID+"|[NOT SPECIFIED]|[NOT SPECIFIED]|0|[NOT SPECIFIED]";
+                link = "\"" + url + "&searchby=" + sSearchBy + "&searchvalue=" + sSearchValue +"&userkey=ktvj8umxm33qgamt9a&department=[NOT SPECIFIED]" + "&client="+loadBankCode() +"&jobtype="+"Unclosed Ticket" + "&category=" + "COMPLETED" + "&title=" + "Dispatcher" + "&tcount=" + TCount + "\""; 
+                
+                fontsize = "<h1 style=" + "\"" + " font-size: 20px;" + "\"" + ">" + pLineNo + "</h1>";                  
+                html +="<th id=" + "\"" + "pLineNo" + i + "\"" + " align=" +  "\"" + "center" + "\"" + "style=" + "\"" + "width:4.25%" + "\"" + " colspan=" + "\"" + "1" + "\"" + ">" + "<font color=" + "#000000" + ">" + "<strong>" + fontsize + "</strong>" + "</th>"
+
+                fontsize = "<h1 style=" + "\"" + " font-size: 22px;" + "\"" + ">"  + Dispatcher + "</h1>";                  
+                html +="<th id=" + "\"" + "Dispatcher" + i + "\"" + " align=" +  "\"" + "center" + "\"" + "style=" + "\"" + "width:4.25%" + "\"" + " colspan=" + "\"" + "1" + "\"" + ">" + "<font color=" + "#000000" + ">" + "<strong>" + fontsize + "</strong>" + "</th>"
+                               
+                fontsize = "<h1 style=" + "\"" + " font-size: 22px;" + "\"" + ">" + "<a href=" + link + "target="+ "\"" +"_blank" + "\"" + ">" + "<u>" + TCount + "</u>" + "</a>" + "</h1>";               
+                html +="<th id=" + "\"" + "TCount" + i + "\"" + " align=" +  "\"" + "center" + "\"" + "style=" + "\"" + "width:4.25%" + "\"" + " colspan=" + "\"" + "1" + "\"" + ">" + "<font color=" + "#000000" + ">" + "<strong>" + fontsize + "</strong>" + "</th>"
+
+                
+                html += "</tr>";
+                  
+                });
+               
+                html += "</tr>";
+                html += "</tbody>";
+                html += "</table>";
+                 
+                 document.getElementById("datadetail").innerHTML = html;
+
+                 //popupWindow.close(); // close pop-up window
+                
+              }
+              else
+              {
+              console.log('Error!!!');
+              }
+        }
+
+        xhttp.send();
+      }
+      
+      setInterval(loadUnclosedTicketDetail, getRefreshRate()); // Update every 5 seconds (adjust as needed), 5000 (5secs)
+      
+  </script>
+
+  <script type = "text/javascript">
+    function GetCurrentDateTime()
+    {
+      var dayArray = new Array("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday");
+      var monthArray = new Array("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December");
+      var today = new Date();
+      var date = monthArray[today.getMonth()] + " " + today.getDate() + ", " + today.getFullYear();
+      var hour = today.getHours();
+      var minute = today.getMinutes();
+      var second = today.getSeconds()
+      var ampm = hour >= 12 ? 'PM' : 'AM';
+      hour = hour % 12;
+      hour = hour ? hour : 12;
+      minute = minute < 10 ? '0'+minute : minute;
+
+	  // Pad 0 to leftmost
+	  hour = hour.toString().length < 2 ? '0' + hour : hour;
+	  minute = minute.toString().length < 2 ? '0' + minute : minute;
+	  second = second.toString().length < 2 ? '0' + second : second;
+
+	  var time = hour + ':' + minute + ':' + second + ' ' + ampm;
+	  var dateTime = date + ' @ ' + time;
+	  document.getElementById("CurrentDateTime").innerHTML = dateTime;
+	  setTimeout("GetCurrentDateTime()", 1000);
+
+    }
+  </script>
+  
+  <script type = "text/javascript">
+  
+    function myFunction() {
+      
+        console.log("--myFunction--");
+      
+        // Get the modal
+        var modal = document.getElementById("myModal");
+        
+        console.log("--myFunction--modal");
+        
+        // Get the button that opens the modal
+        var btn1 = document.getElementById("myBtn1");
+        var btn2 = document.getElementById("myBtn2");
+        var btn3 = document.getElementById("myBtn3");
+        
+        console.log("--myFunction--myBtn");
+        
+        // Get the <span> element that closes the modal
+        var span = document.getElementsByClassName("close")[0];
+        
+        console.log("--myFunction--span");
+        
+        // When the user clicks the button, open the modal 
+        btn1.onclick = function() {
+          modal.style.display = "block";
+          console.log("--myFunction--btn1");
+          
+        }
+        
+        btn2.onclick = function() {
+          modal.style.display = "block";
+          console.log("--myFunction--btn2");
+        }
+        
+        btn3.onclick = function() {
+          modal.style.display = "block";
+          console.log("--myFunction--btn3");
+        }
+        
+        // When the user clicks on <span> (x), close the modal
+        span.onclick = function() {
+          modal.style.display = "none";
+        }
+        
+        // When the user clicks anywhere outside of the modal, close it
+        window.onclick = function(event) {
+          if (event.target == modal) {
+            modal.style.display = "none";
+          }
+        }
+        
+    }
+    </script>
+    
+    <script type = "text/javascript">
+  
+        function getValueFromJSONString(pJSONString, pFieldTag) {
+        let pOutValue = "";
+    
+        try {
+            // Parse the JSON string
+            const jsonObject = JSON.parse(pJSONString);
+    
+            // Get the value of the "pFieldTag" property
+            pOutValue = jsonObject[pFieldTag];
+    
+        } 
+        catch (error) 
+        {
+            console.error('Error parsing JSON:', error);
+        }
+    
+        return pOutValue;
+        }
+
+    </script>
+    
+    <script type = "text/javascript">
+  
+        function getServerInfo() {
+        let pOutValue = "";
+    
+        pOutValue = "Server: 18.141.223.103 / miscastlestech@ecodersoftdev.com";
+    
+        return pOutValue;
+        }
+
+    </script>
+    
+  <script type = "text/javascript">
+    
+      function getFormattedDate() {
+      const date = new Date();
+      
+      // Get year, month, and day
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0'); // Adding 1 because month is zero-based
+      const day = String(date.getDate()).padStart(2, '0');
+
+      // Format the date as "yyyy-MM-dd"
+      return `${year}-${month}-${day}`;
+    }
+  </script>
+
+<script type = "text/javascript">
+  
+  function getDelimtedString(index, stringtoparse) {
+  let pOutValue = "";
+
+  pOutValue = "Server: 18.141.223.103 / miscastlestech@ecodersoftdev.com";
+
+  return pOutValue;
+  }
+
+</script>
+
+<script type = "text/javascript">
+  
+  function getServiceTypeForeColor(jobtype) {
+  let pOutValue = "";
+                
+  switch (jobtype)
+  {
+      case "INSTALLATION":
+        pOutValue = "#006600";
+      break;
+      case "REPROGRAMMING":
+        pOutValue = "#9900cc";
+      break;
+      case "SERVICING":
+        pOutValue = "#ff9900";
+      break;
+      case "REPLACEMENT":
+        pOutValue = "#9900cc";
+      break;
+      case "PULL-OUT":
+        pOutValue = "#ff3300";
+      break;
+      default:
+        pOutValue = "#000000";
+      break;
+  }
+  
+  return pOutValue;
+  }
+
+</script>
+
+<script type = "text/javascript">
+  
+  function getFSRMode(mobileid) {
+  let pOutValue = "";
+                
+  if (Number(mobileid) > 0)
+    pOutValue = "D-FSR";
+  else
+    pOutValue = "M-FSR";
+  
+  return pOutValue;
+  }
+
+</script>
+
+<script type = "text/javascript">
+  
+  function goToLogIn() {
+    if (!localStorage.getItem("loggedIn")){
+      window.location.href = "/miscastlestech/login.html";
+    }    
+  }
+
+</script>
+      
+</body>
+
+</html>
